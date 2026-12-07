@@ -183,32 +183,32 @@
 }
 
 .mfs-bg-primary {
-  background-color: var(--primary);
+  background: var(--primary);
   color: var(--primary-text, #ffffff);
 }
 
 .mfs-bg-secondary {
-  background-color: var(--secondary);
+  background: var(--secondary);
   color: var(--secondary-text, #ffffff);
 }
 
 .mfs-bg-success {
-  background-color: var(--success);
+  background: var(--success);
   color: var(--success-text, #ffffff);
 }
 
 .mfs-bg-warning {
-  background-color: var(--warning);
+  background: var(--warning);
   color: var(--warning-text, #1e293b);
 }
 
 .mfs-bg-danger {
-  background-color: var(--danger);
+  background: var(--danger);
   color: var(--danger-text, #ffffff);
 }
 
 .mfs-bg-transparent {
-  background-color: transparent;
+  background: transparent;
 }
 
 /* Positioning */

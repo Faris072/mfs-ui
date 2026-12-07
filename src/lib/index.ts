@@ -36,6 +36,7 @@ import Popover from './components/Popover.vue'
 import Skeleton from './components/Skeleton.vue'
 import ProgressBar from './components/ProgressBar.vue'
 import ProgressSpinner from './components/ProgressSpinner.vue'
+import Loader, { type LoaderType } from './components/Loader.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
 // Fase 5
 import Navbar from './components/Navbar.vue'
@@ -201,6 +202,8 @@ export {
   Skeleton,
   ProgressBar,
   ProgressSpinner,
+  Loader,
+  type LoaderType,
   ConfirmDialog,
   Navbar,
   Navbar as Menubar,
@@ -373,6 +376,7 @@ const components: Record<string, Component> = {
   Skeleton,
   ProgressBar,
   ProgressSpinner,
+  Loader,
   ConfirmDialog,
   Navbar,
   Menubar: Navbar,

@@ -21,7 +21,7 @@
       @pointercancel="onPointerUp"
       @keydown="onKeyDown"
     >
-      <span class="splitter__handle mfs-pill" />
+      <span class="splitter__handle mfs-rounded-full" />
     </div>
 
     <div class="splitter__pane splitter__pane--second">
@@ -155,7 +155,7 @@ const onKeyDown = (e: KeyboardEvent) => {
 }
 
 .splitter__handle {
-  background-color: var(--text-muted);
+  background: var(--text-muted);
   opacity: 0.45;
   transition: opacity 0.15s ease, background-color 0.15s ease;
 }
@@ -173,7 +173,7 @@ const onKeyDown = (e: KeyboardEvent) => {
 .splitter__gutter:hover .splitter__handle,
 .splitter__gutter:focus-visible .splitter__handle {
   opacity: 0.9;
-  background-color: var(--primary);
+  background: var(--primary);
 }
 
 [data-theme="glass"] .splitter {

@@ -10,7 +10,7 @@
       :disabled="disabled"
       @change="handleChange"
     />
-    <span class="radio__circle mfs-surface mfs-shadow" :class="{ 'radio__circle--checked': isChecked }">
+    <span class="radio__circle mfs-shadow" :class="isChecked ? 'radio__circle--checked mfs-bg-primary' : 'mfs-surface'">
       <span class="radio__dot" />
     </span>
     <span v-if="label || $slots.default" class="radio__label">
@@ -104,7 +104,7 @@ const handleChange = () => {
 }
 
 .radio__circle--checked {
-  background-color: var(--primary);
+  background: var(--primary);
   border-color: var(--primary);
   box-shadow: var(--clay-shadow-hover);
 }

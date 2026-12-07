@@ -12,8 +12,8 @@
               <button
                 v-if="!item.to && !item.href"
                 type="button"
-                class="navbar__link mfs-inline-flex mfs-items-center mfs-font-medium mfs-border-none mfs-pill"
-                :class="{ 'navbar__link--active': item.active }"
+                class="navbar__link mfs-inline-flex mfs-items-center mfs-font-medium mfs-border-none mfs-rounded-full"
+                :class="{ 'navbar__link--active mfs-bg-primary': item.active }"
                 :aria-current="item.active ? 'page' : undefined"
                 @click="handleNavigate(item, $event)"
               >
@@ -25,8 +25,8 @@
                 v-else
                 :to="item.to"
                 :href="sanitizeHref(item.href)"
-                class="navbar__link mfs-inline-flex mfs-items-center mfs-font-medium mfs-border-none mfs-pill"
-                :class="{ 'navbar__link--active': item.active }"
+                class="navbar__link mfs-inline-flex mfs-items-center mfs-font-medium mfs-border-none mfs-rounded-full"
+                :class="{ 'navbar__link--active mfs-bg-primary': item.active }"
                 :aria-current="item.active ? 'page' : undefined"
                 @click="handleNavigate(item, $event)"
               >
@@ -234,7 +234,7 @@ onUnmounted(() => {
 .navbar__link--active,
 .navbar__mobile-link--active {
   color: var(--primary-text, #ffffff);
-  background-color: var(--primary);
+  background: var(--primary);
   box-shadow: var(--clay-shadow-active);
 }
 

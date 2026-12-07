@@ -392,6 +392,35 @@
     </div>
   </ComponentPreview>
 
+  <!-- 8b. Loader -->
+  <ComponentPreview
+    v-else-if="activeSlug === 'loader'"
+    title="Loader"
+    description="Multi-shape loading indicator with 17 animation types, preset/custom sizes, semantic variants, and optional label."
+    :code="loaderCode"
+    :api="loaderApi"
+  >
+    <div class="mfs-stack mfs-w-full">
+      <div class="mfs-row mfs-gap-4">
+        <div
+          v-for="shape in loaderTypes"
+          :key="shape"
+          class="mfs-flex mfs-flex-col mfs-items-center mfs-gap-2 demo-spinner-item"
+        >
+          <Loader :type="shape" variant="primary" />
+          <span class="mfs-caption mfs-font-semibold">{{ shape }}</span>
+        </div>
+      </div>
+
+      <div class="mfs-row mfs-gap-4">
+        <Loader type="dots" size="sm" variant="secondary" label="sm" />
+        <Loader type="ring" size="md" variant="success" label="md" />
+        <Loader type="dual-ring" size="lg" variant="warning" label="lg" />
+        <Loader type="orbit" :size="44" variant="danger" label="44px" />
+      </div>
+    </div>
+  </ComponentPreview>
+
   <!-- 9. ConfirmDialog -->
   <ComponentPreview
     v-else-if="activeSlug === 'confirm-dialog'"
@@ -447,6 +476,7 @@ import {
   Alert,
   Button,
   Drawer,
+  Loader,
   Popover,
   ProgressBar,
   ProgressSpinner,
@@ -668,6 +698,52 @@ import { ProgressSpinner } from '@mfs-atomic/ui'
   <ProgressSpinner size="sm" variant="primary" />
   <ProgressSpinner size="lg" variant="success" />
   <ProgressSpinner :size="60" :stroke-width="5" variant="warning" />
+</template>`
+
+const loaderTypes = [
+  'dots',
+  'bars',
+  'pulse',
+  'ring',
+  'dual-ring',
+  'bounce',
+  'wave',
+  'orbit',
+  'grid',
+  'ripple',
+  'square-spin',
+  'cube',
+  'dots-circle',
+  'newton',
+  'dash',
+  'diamond',
+  'hourglass'
+] as const
+
+const loaderCode = `<script setup lang="ts">
+import { Loader } from '@mfs-atomic/ui'
+<\/script>
+
+<template>
+  <!-- All 17 types: dots | bars | pulse | ring | dual-ring | bounce | wave | orbit |
+       grid | ripple | square-spin | cube | dots-circle | newton | dash | diamond | hourglass -->
+  <Loader type="dots" variant="primary" />
+  <Loader type="bars" variant="primary" />
+  <Loader type="pulse" variant="primary" />
+  <Loader type="ring" variant="primary" />
+  <Loader type="dual-ring" variant="primary" />
+  <Loader type="bounce" variant="primary" />
+  <Loader type="wave" variant="primary" />
+  <Loader type="orbit" variant="primary" />
+  <Loader type="grid" size="lg" variant="success" label="Loading data..." />
+  <Loader type="ripple" variant="primary" />
+  <Loader type="square-spin" variant="primary" />
+  <Loader type="cube" variant="primary" />
+  <Loader type="dots-circle" variant="primary" />
+  <Loader type="newton" variant="danger" label="Syncing" />
+  <Loader type="dash" variant="primary" />
+  <Loader type="diamond" variant="primary" />
+  <Loader type="hourglass" :size="44" variant="warning" />
 </template>`
 
 const confirmDialogCode = `<script setup lang="ts">
@@ -986,6 +1062,35 @@ const progressSpinnerApi: { props: ApiRow[] } = {
       type: "'primary' | 'secondary' | 'success' | 'warning' | 'danger'",
       default: "'primary'",
       description: 'Semantic stroke color of the spinner.'
+    }
+  ]
+}
+
+const loaderApi: { props: ApiRow[] } = {
+  props: [
+    {
+      name: 'type',
+      type: "'dots' | 'bars' | 'pulse' | 'ring' | 'dual-ring' | 'bounce' | 'wave' | 'orbit' | 'grid' | 'ripple' | 'square-spin' | 'cube' | 'dots-circle' | 'newton' | 'dash' | 'diamond' | 'hourglass'",
+      default: "'dots'",
+      description: 'Visual loader animation shape.'
+    },
+    {
+      name: 'size',
+      type: "'sm' | 'md' | 'lg' | number",
+      default: "'md'",
+      description: 'Preset size token or explicit pixel number.'
+    },
+    {
+      name: 'variant',
+      type: "'primary' | 'secondary' | 'success' | 'warning' | 'danger'",
+      default: "'primary'",
+      description: 'Semantic color of the loader.'
+    },
+    {
+      name: 'label',
+      type: 'string',
+      default: 'undefined',
+      description: 'Optional visible status label and accessible aria-label.'
     }
   ]
 }

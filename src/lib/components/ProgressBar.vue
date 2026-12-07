@@ -9,7 +9,7 @@
       :style="{ height }"
     >
       <div
-        class="mfs-progress__bar mfs-pill"
+        class="mfs-progress__bar mfs-rounded-full"
         :class="[
           `mfs-progress__bar--${variant}`,
           { 'mfs-progress__bar--indeterminate': indeterminate }
@@ -68,13 +68,13 @@ const clampedValue = computed(() => Math.min(100, Math.max(0, props.value)))
   height: 100%;
   border-radius: var(--radius-pill, 9999px);
   transition: width 0.3s ease;
-  background-color: var(--primary);
+  background: var(--primary);
 }
 
-.mfs-progress__bar--primary { background-color: var(--primary); }
-.mfs-progress__bar--success { background-color: var(--success); }
-.mfs-progress__bar--warning { background-color: var(--warning); }
-.mfs-progress__bar--danger { background-color: var(--danger); }
+.mfs-progress__bar--primary { background: var(--primary); }
+.mfs-progress__bar--success { background: var(--success); }
+.mfs-progress__bar--warning { background: var(--warning); }
+.mfs-progress__bar--danger { background: var(--danger); }
 
 .mfs-progress__bar--indeterminate {
   width: 40%;

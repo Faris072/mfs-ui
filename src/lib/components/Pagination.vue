@@ -33,8 +33,8 @@
         <button
           v-else
           type="button"
-          class="pagination__btn pagination__btn--page mfs-surface mfs-shadow mfs-rounded-md mfs-interactive"
-          :class="{ 'pagination__btn--active': entry === currentPage }"
+          class="pagination__btn pagination__btn--page mfs-shadow mfs-rounded-md mfs-interactive"
+          :class="entry === currentPage ? 'pagination__btn--active mfs-bg-primary' : 'mfs-surface'"
           :disabled="isDisabled"
           :aria-label="`Page ${entry}`"
           :aria-current="entry === currentPage ? 'page' : undefined"
@@ -262,7 +262,7 @@ const handleJumpSubmit = () => {
 }
 
 .pagination__btn--active {
-  background-color: var(--primary);
+  background: var(--primary);
   color: var(--primary-text, #ffffff);
   box-shadow: var(--clay-shadow-active);
 }

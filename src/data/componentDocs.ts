@@ -418,6 +418,13 @@ export const COMPONENT_NAV: ComponentNavItem[] = [
     summary: 'Circular loading spinner with configurable size and stroke width.'
   },
   {
+    slug: 'loader',
+    name: 'Loader',
+    category: 'Feedback',
+    phase: 4,
+    summary: 'Multi-shape loading indicator supporting dots, bars, pulse, ring, dual-ring, bounce, wave, and orbit.'
+  },
+  {
     slug: 'confirm-dialog',
     name: 'ConfirmDialog',
     category: 'Overlay',

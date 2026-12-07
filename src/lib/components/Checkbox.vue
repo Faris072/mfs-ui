@@ -11,7 +11,7 @@
       :tabindex="tabindex"
       @change="handleChange"
     />
-    <span class="checkbox__box mfs-surface mfs-shadow-inset" :class="{ 'checkbox__box--checked': isChecked || indeterminate }">
+    <span class="checkbox__box mfs-shadow-inset" :class="isChecked || indeterminate ? 'checkbox__box--checked mfs-bg-primary' : 'mfs-surface'">
       <svg v-if="indeterminate" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" class="checkbox__icon">
         <line x1="5" y1="12" x2="19" y2="12" />
       </svg>
@@ -133,7 +133,7 @@ const handleChange = (e: Event) => {
 }
 
 .checkbox__box--checked {
-  background-color: var(--primary);
+  background: var(--primary);
   border-color: var(--primary);
   box-shadow: var(--clay-shadow);
 }

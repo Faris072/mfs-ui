@@ -22,7 +22,7 @@
     <ol v-if="showLegend" class="meter-group__legend">
       <li v-for="(item, index) in values" :key="item.label" class="meter-group__legend-item">
         <span
-          class="meter-group__dot mfs-pill"
+          class="meter-group__dot mfs-rounded-full"
           :style="{ backgroundColor: item.color || getDefaultColor(index) }"
           aria-hidden="true"
         />

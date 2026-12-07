@@ -7,7 +7,7 @@
       :disabled="disabled"
       @change="handleChange"
     />
-    <span v-liquid-glass class="switch__track mfs-pill mfs-shadow-inset">
+    <span v-liquid-glass class="switch__track mfs-rounded-full mfs-shadow-inset">
       <span class="switch__thumb mfs-shadow"></span>
     </span>
     <span v-if="label || $slots.default" class="switch__label">
@@ -89,7 +89,7 @@ const handleChange = (e: Event) => {
 }
 
 .switch__input:checked + .switch__track {
-  background-color: var(--primary);
+  background: var(--primary);
 }
 
 .switch__input:checked + .switch__track .switch__thumb {

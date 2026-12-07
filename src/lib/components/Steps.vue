@@ -17,7 +17,15 @@
         class="steps__trigger mfs-inline-flex mfs-items-center mfs-border-none mfs-rounded-md mfs-w-full-mobile"
         @click="handleStepClick(index)"
       >
-        <span class="steps__circle mfs-inline-flex mfs-items-center mfs-justify-center mfs-font-bold mfs-surface mfs-shadow">
+        <span
+          class="steps__circle mfs-inline-flex mfs-items-center mfs-justify-center mfs-font-bold mfs-shadow"
+          :class="{
+            'mfs-bg-primary': resolveStatus(item, index) === 'active',
+            'mfs-bg-success': resolveStatus(item, index) === 'completed',
+            'mfs-bg-danger': resolveStatus(item, index) === 'error',
+            'mfs-surface': !['active', 'completed', 'error'].includes(resolveStatus(item, index))
+          }"
+        >
           <svg
             v-if="resolveStatus(item, index) === 'completed'"
             width="16"
@@ -60,7 +68,15 @@
         v-else
         class="steps__trigger mfs-inline-flex mfs-items-center mfs-border-none mfs-rounded-md mfs-w-full-mobile"
       >
-        <span class="steps__circle mfs-inline-flex mfs-items-center mfs-justify-center mfs-font-bold mfs-surface mfs-shadow">
+        <span
+          class="steps__circle mfs-inline-flex mfs-items-center mfs-justify-center mfs-font-bold mfs-shadow"
+          :class="{
+            'mfs-bg-primary': resolveStatus(item, index) === 'active',
+            'mfs-bg-success': resolveStatus(item, index) === 'completed',
+            'mfs-bg-danger': resolveStatus(item, index) === 'error',
+            'mfs-surface': !['active', 'completed', 'error'].includes(resolveStatus(item, index))
+          }"
+        >
           <svg
             v-if="resolveStatus(item, index) === 'completed'"
             width="16"
@@ -209,17 +225,17 @@ const handleStepClick = (index: number) => {
 }
 
 .steps__item--active .steps__circle {
-  background-color: var(--primary);
+  background: var(--primary);
   color: var(--primary-text, #ffffff);
 }
 
 .steps__item--completed .steps__circle {
-  background-color: var(--success, #10b981);
+  background: var(--success, #10b981);
   color: var(--success-text, #ffffff);
 }
 
 .steps__item--error .steps__circle {
-  background-color: var(--danger, #ef4444);
+  background: var(--danger, #ef4444);
   color: var(--danger-text, #ffffff);
 }
 
