@@ -55,7 +55,8 @@ const isOpen = computed(() => (isControlled.value ? Boolean(props.modelValue) : 
 
 const { overlayStyle, containsTarget } = useFloatingOverlay(triggerRef, overlayRef, isOpen, {
   offset: 10,
-  align: 'center'
+  align: 'center',
+  placement: () => props.placement
 })
 
 const setOpen = (next: boolean) => {
