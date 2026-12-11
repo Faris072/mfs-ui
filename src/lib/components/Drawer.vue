@@ -4,6 +4,7 @@
       <div
         v-if="modelValue"
         class="mfs-drawer-backdrop mfs-backdrop mfs-fixed mfs-inset-0 mfs-flex"
+        :style="{ zIndex }"
         @click="handleBackdropClick"
       >
         <aside
@@ -46,7 +47,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { acquireOverlayZIndex, releaseOverlayZIndex } from '../utils/overlayZIndex'
 
 const props = withDefaults(
   defineProps<{
@@ -94,6 +96,8 @@ const onKeydown = (e: KeyboardEvent) => {
   }
 }
 
+const zIndex = ref(10000)
+
 let prevOverflow = ''
 let hasLocked = false
 
@@ -101,6 +105,7 @@ const lockBody = (lock: boolean) => {
   if (typeof document === 'undefined') return
   if (lock) {
     if (hasLocked) return
+    zIndex.value = acquireOverlayZIndex()
     prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     document.addEventListener('keydown', onKeydown)
@@ -108,6 +113,7 @@ const lockBody = (lock: boolean) => {
   } else if (hasLocked) {
     document.body.style.overflow = prevOverflow
     document.removeEventListener('keydown', onKeydown)
+    releaseOverlayZIndex()
     hasLocked = false
   }
 }

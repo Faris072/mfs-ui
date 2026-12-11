@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <Transition name="modal-fade">
-      <div v-if="modelValue" class="modal-backdrop mfs-backdrop mfs-flex mfs-items-center mfs-justify-center mfs-p-4" @click="handleBackdropClick">
+      <div v-if="modelValue" class="modal-backdrop mfs-backdrop mfs-flex mfs-items-center mfs-justify-center mfs-p-4" :style="{ zIndex }" @click="handleBackdropClick">
         <div
           v-liquid-glass
           class="modal-dialog mfs-card mfs-overlay mfs-dialog-responsive mfs-flex mfs-flex-col mfs-overflow-hidden mfs-p-0"
@@ -33,8 +33,9 @@
 </template>
 
 <script setup lang="ts">
-import { watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { vLiquidGlass } from '../composables/useLiquidGlass'
+import { acquireOverlayZIndex, releaseOverlayZIndex } from '../utils/overlayZIndex'
 
 const props = withDefaults(
   defineProps<{
@@ -66,6 +67,8 @@ const handleBackdropClick = () => {
   }
 }
 
+const zIndex = ref(10020)
+
 let prevOverflow = ''
 let hasLocked = false
 
@@ -73,11 +76,13 @@ const lockBody = (lock: boolean) => {
   if (typeof document === 'undefined') return
   if (lock) {
     if (hasLocked) return
+    zIndex.value = acquireOverlayZIndex()
     prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     hasLocked = true
   } else if (hasLocked) {
     document.body.style.overflow = prevOverflow
+    releaseOverlayZIndex()
     hasLocked = false
   }
 }
@@ -102,7 +107,7 @@ onBeforeUnmount(() => {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: 10020;
   background-color: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(6px);
 }

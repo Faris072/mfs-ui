@@ -13,6 +13,9 @@ All notable changes to this project will be documented in this file.
 - Updated default `rowsPerPageOptions` / `perPageOptions` to `[10, 25, 50, 100]` on `DataTable` and `Pagination`.
 - Replaced native `<select>` in `Pagination` with themed `<Select>` component and centered `.pagination__input`.
 
+### Fixed
+- Dynamic overlay `z-index` stacking (`10001..10039`) across `Drawer`, `Modal`, and `Image` preview so nested modals/previews stack above `Drawer`.
+
 ## [1.5.0] - 2026-12-07
 
 ### Added

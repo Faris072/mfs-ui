@@ -30,6 +30,7 @@
         <div
           v-if="showPreview"
           class="mfs-image__modal mfs-blur"
+          :style="{ zIndex }"
           role="dialog"
           aria-modal="true"
           :aria-label="alt || 'Image preview'"
@@ -59,6 +60,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { acquireOverlayZIndex, releaseOverlayZIndex } from '../utils/overlayZIndex'
 
 const props = withDefaults(
   defineProps<{
@@ -79,6 +81,7 @@ const props = withDefaults(
 const loaded = ref(false)
 const error = ref(false)
 const showPreview = ref(false)
+const zIndex = ref(10030)
 
 const toCssUnit = (v: string | number | undefined) =>
   v === undefined ? undefined : typeof v === 'number' ? `${v}px` : v
@@ -111,19 +114,22 @@ const onKeyDown = (e: KeyboardEvent) => {
 }
 
 const openPreview = () => {
-  if (props.preview && loaded.value && !error.value) {
+  if (props.preview && loaded.value && !error.value && !showPreview.value) {
+    zIndex.value = acquireOverlayZIndex()
     showPreview.value = true
     window.addEventListener('keydown', onKeyDown)
   }
 }
 
 const closePreview = () => {
+  if (!showPreview.value) return
   showPreview.value = false
+  releaseOverlayZIndex()
   window.removeEventListener('keydown', onKeyDown)
 }
 
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeyDown)
+  closePreview()
 })
 </script>
 
@@ -183,7 +189,7 @@ onBeforeUnmount(() => {
 .mfs-image__modal {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: 10030;
   background-color: rgba(0, 0, 0, 0.78);
   backdrop-filter: blur(8px);
   display: flex;
