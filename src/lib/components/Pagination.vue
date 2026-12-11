@@ -2,6 +2,7 @@
   <nav class="pagination mfs-row mfs-text" aria-label="Pagination" :aria-busy="loading || undefined">
     <div class="pagination__controls">
       <button
+        v-if="!isCursor"
         type="button"
         class="pagination__btn mfs-surface mfs-shadow mfs-rounded-md mfs-interactive"
         :disabled="isDisabled || currentPage <= 1"
@@ -16,47 +17,56 @@
 
       <button
         type="button"
-        class="pagination__btn mfs-surface mfs-shadow mfs-rounded-md mfs-interactive"
-        :disabled="isDisabled || currentPage <= 1"
-        aria-label="Previous page"
-        @click="goToPage(currentPage - 1)"
+        class="pagination__btn pagination__btn--nav mfs-surface mfs-shadow mfs-rounded-md mfs-interactive mfs-gap-1"
+        :disabled="isPrevDisabled"
+        :aria-label="prevLabel || 'Previous page'"
+        @click="handlePrev"
       >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="15 18 9 12 15 6" />
-        </svg>
+        <slot name="prev">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          <span v-if="prevLabel" class="pagination__nav-label">{{ prevLabel }}</span>
+        </slot>
       </button>
 
-      <template v-for="(entry, idx) in pages" :key="idx">
-        <span v-if="entry === 'ellipsis'" class="pagination__ellipsis mfs-text-muted" aria-hidden="true">
-          &hellip;
-        </span>
-        <button
-          v-else
-          type="button"
-          class="pagination__btn pagination__btn--page mfs-shadow mfs-rounded-md mfs-interactive"
-          :class="entry === currentPage ? 'pagination__btn--active mfs-bg-primary' : 'mfs-surface'"
-          :disabled="isDisabled"
-          :aria-label="`Page ${entry}`"
-          :aria-current="entry === currentPage ? 'page' : undefined"
-          @click="goToPage(entry)"
-        >
-          {{ entry }}
-        </button>
+      <template v-if="!isCursor">
+        <template v-for="(entry, idx) in pages" :key="idx">
+          <span v-if="entry === 'ellipsis'" class="pagination__ellipsis mfs-text-muted" aria-hidden="true">
+            &hellip;
+          </span>
+          <button
+            v-else
+            type="button"
+            class="pagination__btn pagination__btn--page mfs-shadow mfs-rounded-md mfs-interactive"
+            :class="entry === currentPage ? 'pagination__btn--active mfs-bg-primary' : 'mfs-surface'"
+            :disabled="isDisabled"
+            :aria-label="`Page ${entry}`"
+            :aria-current="entry === currentPage ? 'page' : undefined"
+            @click="goToPage(entry)"
+          >
+            {{ entry }}
+          </button>
+        </template>
       </template>
 
       <button
         type="button"
-        class="pagination__btn mfs-surface mfs-shadow mfs-rounded-md mfs-interactive"
-        :disabled="isDisabled || currentPage >= totalPages"
-        aria-label="Next page"
-        @click="goToPage(currentPage + 1)"
+        class="pagination__btn pagination__btn--nav mfs-surface mfs-shadow mfs-rounded-md mfs-interactive mfs-gap-1"
+        :disabled="isNextDisabled"
+        :aria-label="nextLabel || 'Next page'"
+        @click="handleNext"
       >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
+        <slot name="next">
+          <span v-if="nextLabel" class="pagination__nav-label">{{ nextLabel }}</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </slot>
       </button>
 
       <button
+        v-if="!isCursor"
         type="button"
         class="pagination__btn mfs-surface mfs-shadow mfs-rounded-md mfs-interactive"
         :disabled="isDisabled || currentPage >= totalPages"
@@ -70,23 +80,20 @@
       </button>
     </div>
 
-    <div v-if="perPageOptions.length || showJumpTo" class="pagination__extras mfs-flex-wrap">
-      <label v-if="perPageOptions.length" class="pagination__per-page">
+    <div v-if="effectivePerPageOptions.length || (!isCursor && showJumpTo)" class="pagination__extras mfs-flex-wrap">
+      <div v-if="effectivePerPageOptions.length" class="pagination__per-page">
         <span class="pagination__label mfs-text-muted">Rows</span>
-        <select
-          class="pagination__select mfs-surface mfs-rounded-md mfs-shadow-inset"
-          :value="perPage"
+        <Select
+          size="sm"
+          :model-value="effectivePerPage"
+          :options="effectivePerPageOptions"
           :disabled="isDisabled"
           aria-label="Items per page"
-          @change="handlePerPageChange"
-        >
-          <option v-for="opt in perPageOptions" :key="opt" :value="opt">
-            {{ opt }}
-          </option>
-        </select>
-      </label>
+          @update:model-value="handlePerPageSelect"
+        />
+      </div>
 
-      <form v-if="showJumpTo" class="pagination__jump" @submit.prevent="handleJumpSubmit">
+      <form v-if="!isCursor && showJumpTo" class="pagination__jump" @submit.prevent="handleJumpSubmit">
         <label class="pagination__label mfs-text-muted">
           Go
           <input
@@ -106,21 +113,40 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import Select from './Select.vue'
+
+export type PaginationMode = 'offset' | 'cursor'
+export type PaginationCursorDirection = 'prev' | 'next'
+export interface PaginationCursorChangePayload {
+  direction: PaginationCursorDirection
+}
 
 const props = withDefaults(
   defineProps<{
-    modelValue: number
-    total: number
+    modelValue?: number
+    total?: number
+    mode?: PaginationMode
+    hasMore?: boolean
+    hasPrev?: boolean
     perPage?: number
     perPageOptions?: number[]
+    rowsPerPage?: number
+    rowsPerPageOptions?: number[]
+    prevLabel?: string
+    nextLabel?: string
     showJumpTo?: boolean
     siblingCount?: number
     loading?: boolean
     disabled?: boolean
   }>(),
   {
+    modelValue: 1,
+    total: 0,
+    mode: 'offset',
+    hasMore: false,
+    hasPrev: false,
     perPage: 10,
-    perPageOptions: () => [10, 20, 50, 100],
+    perPageOptions: () => [10, 25, 50, 100],
     showJumpTo: false,
     siblingCount: 1,
     loading: false,
@@ -128,18 +154,31 @@ const props = withDefaults(
   }
 )
 
+const isCursor = computed(() => props.mode === 'cursor')
 const isDisabled = computed(() => props.disabled || props.loading)
+const effectivePerPage = computed(() => Math.max(1, props.rowsPerPage ?? props.perPage))
+const effectivePerPageOptions = computed(() => props.rowsPerPageOptions ?? props.perPageOptions)
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', page: number): void
-  (e: 'update:perPage', perPage: number): void
-  (e: 'change', payload: { page: number; perPage: number }): void
+  'update:modelValue': [page: number]
+  'update:perPage': [perPage: number]
+  'update:rowsPerPage': [rowsPerPage: number]
+  change: [payload: { page: number; perPage: number }]
+  prev: []
+  next: []
+  'cursor-change': [payload: PaginationCursorChangePayload]
 }>()
 
 const jumpInput = ref('')
 
-const totalPages = computed(() => Math.max(1, Math.ceil(props.total / Math.max(1, props.perPage))))
+const totalPages = computed(() => Math.max(1, Math.ceil(props.total / effectivePerPage.value)))
 const currentPage = computed(() => Math.min(Math.max(1, props.modelValue), totalPages.value))
+const isPrevDisabled = computed(() =>
+  isDisabled.value || (isCursor.value ? !props.hasPrev : currentPage.value <= 1)
+)
+const isNextDisabled = computed(() =>
+  isDisabled.value || (isCursor.value ? !props.hasMore : currentPage.value >= totalPages.value)
+)
 
 const pages = computed<(number | 'ellipsis')[]>(() => {
   const total = totalPages.value
@@ -183,15 +222,41 @@ const goToPage = (page: number) => {
   const clamped = Math.min(Math.max(1, page), totalPages.value)
   if (clamped === currentPage.value) return
   emit('update:modelValue', clamped)
-  emit('change', { page: clamped, perPage: props.perPage })
+  emit('change', { page: clamped, perPage: effectivePerPage.value })
 }
 
-const handlePerPageChange = (e: Event) => {
-  if (isDisabled.value) return
-  const nextPerPage = Number((e.target as HTMLSelectElement).value)
+const handlePrev = () => {
+  if (isPrevDisabled.value) return
+  if (isCursor.value) {
+    emit('prev')
+    emit('cursor-change', { direction: 'prev' })
+    return
+  }
+  goToPage(currentPage.value - 1)
+}
+
+const handleNext = () => {
+  if (isNextDisabled.value) return
+  if (isCursor.value) {
+    emit('next')
+    emit('cursor-change', { direction: 'next' })
+    return
+  }
+  goToPage(currentPage.value + 1)
+}
+
+const handlePerPageSelect = (val: string | number | null) => {
+  if (isDisabled.value || val === null || val === '') return
+  const nextPerPage = Number(val)
+  if (Number.isNaN(nextPerPage) || nextPerPage <= 0) return
+  emit('update:perPage', nextPerPage)
+  emit('update:rowsPerPage', nextPerPage)
+  if (isCursor.value) {
+    emit('change', { page: currentPage.value, perPage: nextPerPage })
+    return
+  }
   const nextTotalPages = Math.max(1, Math.ceil(props.total / Math.max(1, nextPerPage)))
   const nextPage = Math.min(currentPage.value, nextTotalPages)
-  emit('update:perPage', nextPerPage)
   if (nextPage !== currentPage.value) {
     emit('update:modelValue', nextPage)
   }
@@ -299,7 +364,6 @@ const handleJumpSubmit = () => {
   font-weight: 500;
 }
 
-.pagination__select,
 .pagination__input {
   height: 36px;
   padding: 0 10px;
@@ -311,10 +375,8 @@ const handleJumpSubmit = () => {
   font-size: 0.88rem;
   box-shadow: var(--input-shadow);
   outline: none;
-}
-
-.pagination__input {
   width: 64px;
+  text-align: center;
 }
 
 [data-theme="neo"] .pagination__btn--active {

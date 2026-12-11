@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.6.0] - 2026-12-11
+
+### Added
+- Cursor pagination support (`mode="cursor"`, `hasPrev`, `hasMore`, `prevLabel`/`nextLabel`, `#prev`/`#next` slots, `prev`/`next`/`cursor-change`/`update:rowsPerPage` events) on `Pagination` and `DataTable` (`paginationMode="cursor"` without row slicing).
+- Exported `PaginationMode`, `PaginationCursorDirection`, and `PaginationCursorChangePayload` types.
+- Vitest unit tests (`CursorPagination.spec.ts`) and cursor pagination demos.
+
+### Changed
+- Updated default `rowsPerPageOptions` / `perPageOptions` to `[10, 25, 50, 100]` on `DataTable` and `Pagination`.
+- Replaced native `<select>` in `Pagination` with themed `<Select>` component and centered `.pagination__input`.
+
 ## [1.5.0] - 2026-12-07
 
 ### Added

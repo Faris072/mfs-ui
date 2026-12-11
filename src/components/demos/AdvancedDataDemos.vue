@@ -216,6 +216,40 @@
         </DataTable>
       </div>
     </ComponentPreview>
+
+    <ComponentPreview
+      title="Cursor Pagination"
+      description="Keyset pagination using paginationMode='cursor' for APIs returning { items, next_cursor, has_more }."
+      :code="cursorCodeTabs[0].code"
+      :code-tabs="cursorCodeTabs"
+    >
+      <div class="mfs-stack mfs-gap-3">
+        <Alert severity="info" title="Cursor / Keyset Mode">
+          <span class="mfs-text-xs">
+            Set <code>pagination-mode="cursor"</code> with <code>:has-prev</code> and <code>:has-more</code>, then handle <code>@cursor-change</code> or <code>@prev</code> / <code>@next</code> without client-side slicing.
+          </span>
+        </Alert>
+
+        <DataTable
+          v-model:rows-per-page="cursorRowsPerPage"
+          :value="cursorRows"
+          :columns="sortableCols"
+          :loading="cursorLoading"
+          pagination-mode="cursor"
+          :has-prev="cursorStack.length > 1"
+          :has-more="cursorHasMore"
+          prev-label="Previous"
+          next-label="Next"
+          paginator
+          @cursor-change="onCursorChange"
+          @update:rows-per-page="onCursorRowsChange"
+        >
+          <template #cell-status="{ value }">
+            <Badge :variant="statusVariant(value)">{{ value }}</Badge>
+          </template>
+        </DataTable>
+      </div>
+    </ComponentPreview>
   </div>
 
   <!-- DataView -->
@@ -464,7 +498,7 @@ import { computed, ref } from 'vue'
 import ComponentPreview from '../ComponentPreview.vue'
 import type { ApiRow } from '../../data/componentDocs'
 import { Alert, Badge, Button, Column, DataTable, DataView, Tree } from '../../lib'
-import type { DataTableColumn, DataTableSortMeta, SortOrder } from '../../lib'
+import type { DataTableColumn, DataTableSortMeta, PaginationCursorChangePayload, SortOrder } from '../../lib'
 import type { DataViewLayout } from '../../lib/components/DataView.vue'
 import type { TreeNode } from '../../lib/components/Tree.vue'
 import InfiniteScroll from '../../lib/components/InfiniteScroll.vue'
@@ -559,6 +593,52 @@ function loadLazyDemo() {
     lazyRows.value = filtered.slice(start, start + lazyRowsPerPage.value)
     lazyLoading.value = false
   }, 180)
+}
+
+// Cursor pagination demo state
+const cursorAllRows = Array.from({ length: 15 }, (_, idx) => {
+  const base = teamRows[idx % teamRows.length]
+  return {
+    ...base,
+    id: idx + 1,
+    name: idx < teamRows.length ? base.name : `${base.name} ${Math.floor(idx / teamRows.length) + 1}`
+  }
+})
+const cursorRowsPerPage = ref(10)
+const cursorStack = ref<(number | null)[]>([null])
+const cursorNextToken = ref<number | null>(cursorAllRows[9]?.id ?? null)
+const cursorHasMore = ref(cursorAllRows.length > 10)
+const cursorLoading = ref(false)
+const cursorRows = ref(cursorAllRows.slice(0, 10))
+
+function loadCursorSlice(afterId: number | null, limit: number) {
+  cursorLoading.value = true
+  setTimeout(() => {
+    const startIdx = afterId === null ? 0 : cursorAllRows.findIndex((r) => r.id === afterId) + 1
+    const items = cursorAllRows.slice(startIdx, startIdx + limit)
+    const hasMore = startIdx + limit < cursorAllRows.length
+    const nextCursor = hasMore ? (items[items.length - 1]?.id ?? null) : null
+    cursorRows.value = items
+    cursorHasMore.value = hasMore
+    cursorNextToken.value = nextCursor
+    cursorLoading.value = false
+  }, 120)
+}
+
+function onCursorChange({ direction }: PaginationCursorChangePayload) {
+  if (direction === 'next' && cursorHasMore.value) {
+    cursorStack.value = [...cursorStack.value, cursorNextToken.value]
+    loadCursorSlice(cursorNextToken.value, cursorRowsPerPage.value)
+  } else if (direction === 'prev' && cursorStack.value.length > 1) {
+    const nextStack = cursorStack.value.slice(0, -1)
+    cursorStack.value = nextStack
+    loadCursorSlice(nextStack[nextStack.length - 1] ?? null, cursorRowsPerPage.value)
+  }
+}
+
+function onCursorRowsChange(nextRows: number) {
+  cursorStack.value = [null]
+  loadCursorSlice(null, nextRows)
 }
 
 function setTableSelectionMode(mode: 'single' | 'multiple') {
@@ -922,6 +1002,105 @@ export async function fetchUsers(
   }
 ]
 
+const cursorCodeTabs = [
+  {
+    label: 'Example.vue',
+    language: 'vue',
+    code: `<template>
+  <DataTable
+    v-model:rows-per-page="rowsPerPage"
+    :value="rows"
+    :columns="columns"
+    :rows-per-page-options="[10, 25, 50]"
+    :loading="loading"
+    pagination-mode="cursor"
+    :has-prev="cursorStack.length > 1"
+    :has-more="hasMore"
+    prev-label="Previous"
+    next-label="Next"
+    paginator
+    @cursor-change="onCursorChange"
+    @update:rows-per-page="onRowsChange"
+  />
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { DataTable, type DataTableColumn, type PaginationCursorChangePayload } from '@mfs-atomic/ui'
+import { fetchCursorItems, type CursorItem } from './fetchApi'
+
+const columns: DataTableColumn[] = [
+  { key: 'id', label: 'ID' },
+  { key: 'name', label: 'Name' },
+  { key: 'status', label: 'Status' }
+]
+
+const rows = ref<CursorItem[]>([])
+const rowsPerPage = ref(10)
+const cursorStack = ref<(string | null)[]>([null])
+const nextCursor = ref<string | null>(null)
+const hasMore = ref(false)
+const loading = ref(false)
+
+async function load(cursor: string | null) {
+  loading.value = true
+  try {
+    const res = await fetchCursorItems(cursor, rowsPerPage.value)
+    rows.value = res.items
+    nextCursor.value = res.next_cursor
+    hasMore.value = res.has_more
+  } finally {
+    loading.value = false
+  }
+}
+
+function onCursorChange({ direction }: PaginationCursorChangePayload) {
+  if (direction === 'next' && hasMore.value) {
+    cursorStack.value = [...cursorStack.value, nextCursor.value]
+    load(nextCursor.value)
+  } else if (direction === 'prev' && cursorStack.value.length > 1) {
+    const nextStack = cursorStack.value.slice(0, -1)
+    cursorStack.value = nextStack
+    load(nextStack[nextStack.length - 1] ?? null)
+  }
+}
+
+function onRowsChange() {
+  cursorStack.value = [null]
+  load(null)
+}
+
+onMounted(() => load(null))
+<\/script>`
+  },
+  {
+    label: 'fetchApi.ts',
+    language: 'ts',
+    code: `export interface CursorItem {
+  id: string
+  name: string
+  status: string
+}
+
+export interface CursorResponse<T> {
+  items: T[]
+  next_cursor: string | null
+  has_more: boolean
+}
+
+export async function fetchCursorItems(
+  cursor: string | null,
+  limit: number
+): Promise<CursorResponse<CursorItem>> {
+  const params = new URLSearchParams({ limit: String(limit) })
+  if (cursor) params.set('cursor', cursor)
+  const res = await fetch(\`/api/items?\${params.toString()}\`)
+  if (!res.ok) throw new Error(\`HTTP \${res.status}\`)
+  return res.json()
+}`
+  }
+]
+
 const dataTableApi = {
   props: [
     { name: 'columns', type: 'DataTableColumn[]', description: 'Column definitions ({ key, label, sortable?, width?, align? }).' },
@@ -939,8 +1118,13 @@ const dataTableApi = {
     { name: 'responsiveMode', type: "'card' | 'scroll'", default: "'card'", description: 'Mobile layout mode: stacked cards or horizontal scroll.' },
     { name: 'emptyText', type: 'string', default: "'No data available'", description: 'Fallback text when rows or search results are empty.' },
     { name: 'paginator', type: 'boolean', default: 'false', description: 'Renders integrated footer with rows-per-page selector and page controls.' },
+    { name: 'paginationMode', type: "'offset' | 'cursor'", default: "'offset'", description: 'Switches footer pagination between numbered offset pages and cursor prev/next controls.' },
+    { name: 'hasPrev', type: 'boolean', default: 'false', description: 'Enables the Previous button in cursor pagination mode.' },
+    { name: 'hasMore', type: 'boolean', default: 'false', description: 'Enables the Next button in cursor pagination mode.' },
+    { name: 'prevLabel', type: 'string', default: '—', description: 'Optional text label for the Previous button.' },
+    { name: 'nextLabel', type: 'string', default: '—', description: 'Optional text label for the Next button.' },
     { name: 'rowsPerPage', type: 'number', default: '10', description: 'Number of rows displayed per page (supports v-model:rows-per-page).' },
-    { name: 'rowsPerPageOptions', type: 'number[]', default: '[5, 10, 20, 50]', description: 'Selectable page size options in the paginator footer.' },
+    { name: 'rowsPerPageOptions', type: 'number[]', default: '[10, 25, 50, 100]', description: 'Selectable page size options in the paginator footer.' },
     { name: 'page', type: 'number', default: '1', description: 'Active 1-based page number (supports v-model:page).' },
     { name: 'first', type: 'number', default: '0', description: 'Zero-based index of the first row on the active page.' },
     { name: 'totalRecords', type: 'number', description: 'Total number of records (required in lazy/server mode).' },
@@ -960,6 +1144,9 @@ const dataTableApi = {
     { name: 'update:first', type: '(first: number) => void', description: 'Emitted with the new zero-based first row index.' },
     { name: 'update:multiSortMeta', type: '(meta: DataTableSortMeta[]) => void', description: 'Emitted when the active multi-column sort stack changes.' },
     { name: 'page', type: '(payload: { page: number; first: number; rows: number; pageCount: number }) => void', description: 'Emitted on page or page-size changes.' },
+    { name: 'prev', type: '() => void', description: 'Emitted when Previous is clicked in cursor pagination mode.' },
+    { name: 'next', type: '() => void', description: 'Emitted when Next is clicked in cursor pagination mode.' },
+    { name: 'cursor-change', type: "(payload: { direction: 'prev' | 'next' }) => void", description: 'Emitted on Previous/Next click in cursor pagination mode.' },
     { name: 'sort', type: "(payload: { key: string; order: 'asc' | 'desc' | null; multiSortMeta?: DataTableSortMeta[] }) => void", description: 'Emitted when a sortable column header is clicked.' },
     { name: 'row-click', type: '(row: Record<string, any>) => void', description: 'Emitted when a table row is clicked.' },
     { name: 'row-expand', type: '(row: Record<string, unknown>) => void', description: 'Emitted when a row is expanded.' },
@@ -969,7 +1156,9 @@ const dataTableApi = {
     { name: 'header', description: 'Custom toolbar content placed before the search input.' },
     { name: 'cell-[key]', description: 'Custom cell template receiving { row, value, column, index }.' },
     { name: 'expansion', description: 'Custom expanded row detail template receiving { row, index }.' },
-    { name: 'empty', description: 'Custom empty state content when no rows are displayed.' }
+    { name: 'empty', description: 'Custom empty state content when no rows are displayed.' },
+    { name: 'prev', description: 'Custom content forwarded to the footer Pagination #prev slot.' },
+    { name: 'next', description: 'Custom content forwarded to the footer Pagination #next slot.' }
   ]
 }
 

@@ -42,7 +42,11 @@ import ConfirmDialog from './components/ConfirmDialog.vue'
 import Navbar from './components/Navbar.vue'
 import Tabs from './components/Tabs.vue'
 import Breadcrumb from './components/Breadcrumb.vue'
-import Pagination from './components/Pagination.vue'
+import Pagination, {
+  type PaginationCursorChangePayload,
+  type PaginationCursorDirection,
+  type PaginationMode
+} from './components/Pagination.vue'
 import Steps from './components/Steps.vue'
 import ContextMenu from './components/ContextMenu.vue'
 import ScrollTop from './components/ScrollTop.vue'
@@ -212,6 +216,9 @@ export {
   Breadcrumb,
   Pagination,
   Pagination as Paginator,
+  type PaginationMode,
+  type PaginationCursorDirection,
+  type PaginationCursorChangePayload,
   Steps,
   Steps as Stepper,
   ContextMenu,

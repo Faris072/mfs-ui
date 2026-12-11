@@ -1,6 +1,6 @@
 {
   "name": "@mfs-atomic/ui",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Adaptive multi-theme Vue 3 UI component library with Claymorphism, Glassmorphism, and Neumorphism styles",
   "type": "module",
   "main": "./dist/mfs-theme.umd.cjs",
@@ -41,6 +41,7 @@
     "build": "vue-tsc -b && vite build",
     "build:lib": "vue-tsc -b && vite build --config vite.lib.config.ts",
     "preview": "vite preview",
+    "test": "vitest run",
     "prepublishOnly": "npm run build:lib"
   },
   "peerDependencies": {
@@ -49,10 +50,13 @@
   "devDependencies": {
     "@types/node": "^22.20.5",
     "@vitejs/plugin-vue": "^5.2.4",
+    "@vue/test-utils": "^2.6.0",
+    "happy-dom": "^21.0.4",
     "lucide-vue-next": "^0.460.0",
     "typescript": "~5.6.3",
     "vite": "^6.4.6",
     "vite-plugin-dts": "^4.5.4",
+    "vitest": "^5.1.2",
     "vue": "^3.5.46",
     "vue-router": "^4.6.5",
     "vue-tsc": "^2.2.12"

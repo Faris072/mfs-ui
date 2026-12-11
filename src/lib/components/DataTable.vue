@@ -263,9 +263,24 @@
         :total="effectiveTotalRecords"
         :per-page="effectiveRowsPerPage"
         :per-page-options="[]"
+        :mode="paginationMode"
+        :has-more="hasMore"
+        :has-prev="hasPrev"
+        :prev-label="prevLabel"
+        :next-label="nextLabel"
         :loading="loading"
         @update:model-value="onPageChange"
-      />
+        @prev="emit('prev')"
+        @next="emit('next')"
+        @cursor-change="emit('cursor-change', $event)"
+      >
+        <template v-if="$slots.prev" #prev>
+          <slot name="prev" />
+        </template>
+        <template v-if="$slots.next" #next>
+          <slot name="next" />
+        </template>
+      </Pagination>
     </div>
 
     <div v-if="loading" class="mfs-loading-overlay" aria-busy="true">
@@ -279,7 +294,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import Checkbox from './Checkbox.vue'
-import Pagination from './Pagination.vue'
+import Pagination, {
+  type PaginationCursorChangePayload,
+  type PaginationMode
+} from './Pagination.vue'
 import Select from './Select.vue'
 
 export interface DataTableColumn {
@@ -312,6 +330,11 @@ const props = withDefaults(
     loading?: boolean
     lazy?: boolean
     paginator?: boolean
+    paginationMode?: PaginationMode
+    hasMore?: boolean
+    hasPrev?: boolean
+    prevLabel?: string
+    nextLabel?: string
     totalRecords?: number
     rowsPerPage?: number
     rowsPerPageOptions?: number[]
@@ -335,7 +358,10 @@ const props = withDefaults(
     loading: false,
     lazy: false,
     paginator: false,
-    rowsPerPageOptions: () => [5, 10, 20, 50],
+    paginationMode: 'offset',
+    hasMore: false,
+    hasPrev: false,
+    rowsPerPageOptions: () => [10, 25, 50, 100],
     first: 0,
     sortMode: 'single',
     expandable: false,
@@ -354,6 +380,9 @@ const emit = defineEmits<{
   'update:expandedRows': [rows: Record<string, unknown>[]]
   'update:visibleColumns': [keys: string[]]
   page: [payload: { page: number; first: number; rows: number; pageCount: number; rowsPerPage?: number }]
+  prev: []
+  next: []
+  'cursor-change': [payload: PaginationCursorChangePayload]
   sort: [payload: { key: string; order: SortOrder; multiSortMeta?: DataTableSortMeta[] }]
   filter: [query: string]
   'row-click': [row: Record<string, unknown>]
@@ -590,7 +619,7 @@ const currentPage = computed(() => {
 })
 
 const processedRows = computed(() => {
-  if (props.lazy || !props.paginator) {
+  if (props.lazy || !props.paginator || props.paginationMode === 'cursor') {
     return filteredAndSortedRows.value
   }
   const start = (currentPage.value - 1) * effectiveRowsPerPage.value
@@ -613,6 +642,11 @@ function onRowsPerPageSelect(val: string | number | null) {
   const nextRows = Number(val)
   if (!Number.isFinite(nextRows) || nextRows <= 0) return
   localRowsPerPage.value = nextRows
+  if (props.paginationMode === 'cursor') {
+    emit('update:rows', nextRows)
+    emit('update:rowsPerPage', nextRows)
+    return
+  }
   const nextPageCount = Math.max(1, Math.ceil(effectiveTotalRecords.value / nextRows))
   const nextPage = 1
   const nextFirst = 0

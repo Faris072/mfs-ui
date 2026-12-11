@@ -88,27 +88,52 @@
   </ComponentPreview>
 
   <!-- Pagination -->
-  <ComponentPreview
-    v-else-if="activeSlug === 'pagination'"
-    title="Pagination"
-    description="Page navigation with boundary controls, page-size selector, and optional jump input."
-    :code="paginationCode"
-    :code-tabs="paginationCodeTabs"
-    :api="paginationApi"
-  >
-    <div class="mfs-stack mfs-w-full">
-      <Pagination
-        v-model="currentPage"
-        v-model:per-page="perPage"
-        :total="240"
-        :per-page-options="[10, 20, 50]"
-        show-jump-to
-      />
-      <p class="mfs-m-0 mfs-text-sm mfs-text-muted demo-status">
-        Showing page <strong>{{ currentPage }}</strong> of <strong>{{ totalPages }}</strong> ({{ perPage }} items / page)
-      </p>
-    </div>
-  </ComponentPreview>
+  <div v-else-if="activeSlug === 'pagination'" class="mfs-stack mfs-gap-6">
+    <ComponentPreview
+      title="Pagination"
+      description="Page navigation with boundary controls, page-size selector, and optional jump input."
+      :code="paginationCode"
+      :code-tabs="paginationCodeTabs"
+      :api="paginationApi"
+    >
+      <div class="mfs-stack mfs-w-full">
+        <Pagination
+          v-model="currentPage"
+          v-model:per-page="perPage"
+          :total="240"
+          :per-page-options="[10, 20, 50]"
+          show-jump-to
+        />
+        <p class="mfs-m-0 mfs-text-sm mfs-text-muted demo-status">
+          Showing page <strong>{{ currentPage }}</strong> of <strong>{{ totalPages }}</strong> ({{ perPage }} items / page)
+        </p>
+      </div>
+    </ComponentPreview>
+
+    <ComponentPreview
+      title="Cursor Pagination"
+      description="Keyset/cursor navigation for feeds and APIs returning next/prev tokens without total counts."
+      :code="cursorPaginationCode"
+    >
+      <div class="mfs-stack mfs-w-full">
+        <Pagination
+          mode="cursor"
+          v-model:rows-per-page="cursorPerPage"
+          :rows-per-page-options="[10, 25, 50]"
+          :has-prev="cursorPageIndex > 0"
+          :has-more="cursorPageIndex < cursorTokens.length - 1"
+          prev-label="Previous"
+          next-label="Next"
+          @prev="onCursorPrev"
+          @next="onCursorNext"
+        />
+        <p class="mfs-m-0 mfs-text-sm mfs-text-muted demo-status">
+          Cursor: <strong>{{ cursorTokens[cursorPageIndex] ?? 'start' }}</strong> &middot;
+          Page size: <strong>{{ cursorPerPage }}</strong>
+        </p>
+      </div>
+    </ComponentPreview>
+  </div>
 
   <!-- Steps -->
   <ComponentPreview
@@ -458,6 +483,42 @@ const currentPage = ref(1)
 const perPage = ref(10)
 const totalPages = computed(() => Math.max(1, Math.ceil(240 / perPage.value)))
 
+const cursorTokens = ['cur_001', 'cur_011', 'cur_021', 'cur_031']
+const cursorPageIndex = ref(0)
+const cursorPerPage = ref(10)
+const onCursorPrev = () => {
+  if (cursorPageIndex.value > 0) cursorPageIndex.value -= 1
+}
+const onCursorNext = () => {
+  if (cursorPageIndex.value < cursorTokens.length - 1) cursorPageIndex.value += 1
+}
+
+const cursorPaginationCode = `<template>
+  <Pagination
+    mode="cursor"
+    v-model:rows-per-page="rowsPerPage"
+    :rows-per-page-options="[10, 25, 50]"
+    :has-prev="hasPrev"
+    :has-more="hasMore"
+    prev-label="Previous"
+    next-label="Next"
+    @cursor-change="onCursorChange"
+  />
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { Pagination, type PaginationCursorChangePayload } from '@mfs-atomic/ui'
+
+const rowsPerPage = ref(10)
+const hasPrev = ref(false)
+const hasMore = ref(true)
+
+const onCursorChange = async ({ direction }: PaginationCursorChangePayload) => {
+  // Fetch previous or next cursor page from API
+}
+<\/script>`
+
 const paginationCode = `<template>
   <Pagination
     v-model="page"
@@ -523,17 +584,34 @@ export async function fetchUsersPage<T = Record<string, unknown>>(
 
 const paginationApi = {
   props: [
-    { name: 'modelValue', type: 'number', default: '—', description: 'Required current 1-based page number.' },
-    { name: 'total', type: 'number', default: '—', description: 'Required total number of items.' },
+    { name: 'modelValue', type: 'number', default: '1', description: 'Current 1-based page number (offset mode).' },
+    { name: 'total', type: 'number', default: '0', description: 'Total number of items (offset mode).' },
+    { name: 'mode', type: "'offset' | 'cursor'", default: "'offset'", description: 'Switches between numbered offset pages and cursor prev/next controls.' },
+    { name: 'hasPrev', type: 'boolean', default: 'false', description: 'Enables the Previous button in cursor mode.' },
+    { name: 'hasMore', type: 'boolean', default: 'false', description: 'Enables the Next button in cursor mode.' },
     { name: 'perPage', type: 'number', default: '10', description: 'Number of items displayed per page.' },
-    { name: 'perPageOptions', type: 'number[]', default: '[10, 20, 50, 100]', description: 'Selectable page-size options; pass [] to hide selector.' },
-    { name: 'showJumpTo', type: 'boolean', default: 'false', description: 'Shows numeric input form to jump directly to a page.' },
-    { name: 'siblingCount', type: 'number', default: '1', description: 'Number of sibling page buttons shown around the current page.' }
+    { name: 'rowsPerPage', type: 'number', default: '—', description: 'Alias/override for perPage (supports v-model:rows-per-page).' },
+    { name: 'perPageOptions', type: 'number[]', default: '[10, 25, 50, 100]', description: 'Selectable page-size options; pass [] to hide selector.' },
+    { name: 'rowsPerPageOptions', type: 'number[]', default: '—', description: 'Alias/override for perPageOptions.' },
+    { name: 'prevLabel', type: 'string', default: '—', description: 'Optional text label rendered inside the Previous button.' },
+    { name: 'nextLabel', type: 'string', default: '—', description: 'Optional text label rendered inside the Next button.' },
+    { name: 'showJumpTo', type: 'boolean', default: 'false', description: 'Shows numeric input form to jump directly to a page (offset mode).' },
+    { name: 'siblingCount', type: 'number', default: '1', description: 'Number of sibling page buttons shown around the current page.' },
+    { name: 'loading', type: 'boolean', default: 'false', description: 'Disables controls and sets aria-busy.' },
+    { name: 'disabled', type: 'boolean', default: 'false', description: 'Disables all pagination controls.' }
   ],
   events: [
     { name: 'update:modelValue', type: '(page: number) => void', description: 'Emitted when the active page changes.' },
     { name: 'update:perPage', type: '(perPage: number) => void', description: 'Emitted when the per-page selector changes.' },
-    { name: 'change', type: '(payload: { page: number; perPage: number }) => void', description: 'Emitted whenever page or perPage updates.' }
+    { name: 'update:rowsPerPage', type: '(rowsPerPage: number) => void', description: 'Emitted alongside update:perPage when the selector changes.' },
+    { name: 'change', type: '(payload: { page: number; perPage: number }) => void', description: 'Emitted whenever page or perPage updates.' },
+    { name: 'prev', type: '() => void', description: 'Emitted when Previous is clicked in cursor mode.' },
+    { name: 'next', type: '() => void', description: 'Emitted when Next is clicked in cursor mode.' },
+    { name: 'cursor-change', type: "(payload: { direction: 'prev' | 'next' }) => void", description: 'Emitted on Previous/Next click in cursor mode.' }
+  ],
+  slots: [
+    { name: 'prev', description: 'Custom content for the Previous button.' },
+    { name: 'next', description: 'Custom content for the Next button.' }
   ]
 }
 
