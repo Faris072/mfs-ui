@@ -160,7 +160,6 @@ import { vAnimateOnScroll } from './directives/animateOnScroll'
 import { vStyleClass } from './directives/styleClass'
 import { vBadge, BadgeDirective } from './directives/badgeDirective'
 import { vKeyFilter, KeyFilter } from './directives/keyFilter'
-import './themes/index.css'
 
 export {
   Button,

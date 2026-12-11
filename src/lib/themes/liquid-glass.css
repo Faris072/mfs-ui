@@ -1,4 +1,5 @@
 /* Liquid Glass Theme: Water-droplet refractive crystal glass over rich cobalt/coral silk backdrop */
+@layer mfs-theme {
 .theme-liquid-glass,
 [data-theme="liquid-glass"] {
   --theme-name: 'Liquid Glass';
@@ -78,4 +79,5 @@
   --input-shadow:
     inset 0 1.5px 4px rgba(0, 0, 0, 0.32),
     inset 0 -1px 1px rgba(255, 255, 255, 0.36);
+}
 }

@@ -1,4 +1,5 @@
 /* Bauhaus Theme: Geometric modernism, primary red/blue/yellow, stark black framing */
+@layer mfs-theme {
 .theme-bauhaus,
 [data-theme="bauhaus"] {
   --theme-name: 'Bauhaus';
@@ -44,4 +45,5 @@
   --card-shadow: 6px 6px 0 #111111;
 
   --input-shadow: inset 2px 2px 0 rgba(17, 17, 17, 0.12);
+}
 }

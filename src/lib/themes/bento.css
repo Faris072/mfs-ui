@@ -1,4 +1,5 @@
 /* Bento Grid Theme: Soft modular tiles, 20px radius, subtle 1px border, clean elevation */
+@layer mfs-theme {
 .theme-bento,
 [data-theme="bento"] {
   --theme-name: 'Bento Grid';
@@ -37,4 +38,5 @@
   --bevel-dark: rgba(15, 23, 42, 0.06);
   --grid-gap: 16px;
   --backdrop-blur: none;
+}
 }

@@ -1,4 +1,5 @@
 /* Neumorphism Theme: Soft UI, light extruded forms, dual directional shadows */
+@layer mfs-theme {
 .theme-neo,
 [data-theme="neo"] {
   --theme-name: 'Neumorphism';
@@ -55,4 +56,5 @@
   --input-shadow: 
     inset 4px 4px 8px #c4cad3,
     inset -4px -4px 8px #ffffff;
+}
 }

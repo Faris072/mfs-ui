@@ -1,4 +1,5 @@
 /* Y2K Chrome Theme: Early-2000s metallic silver, glossy bevels, electric cobalt & cyber lime */
+@layer mfs-theme {
 .theme-y2k-chrome,
 [data-theme="y2k-chrome"] {
   --theme-name: 'Y2K Chrome';
@@ -62,4 +63,5 @@
   --input-shadow:
     inset 0 2px 5px rgba(15, 23, 42, 0.16),
     inset 0 -1px 0 #ffffff;
+}
 }

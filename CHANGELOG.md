@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.7.0] - 2026-12-11
+
+### Added
+- Modular ESM tree-shaking (`preserveModules: true`, `cssCodeSplit: true`) with dual-pass UMD build (`vite.lib.umd.config.ts`, `src/lib/full.ts`), per-theme CSS exports (`@mfs-atomic/ui/themes/*.css`), subpath exports (`./components/*`, `./composables/*`, `./directives/*`, `./resolver`), `MfsUiResolver` (`src/lib/resolver.ts`), and opt-in `loadTheme()` in `useTheme.ts`.
+
+### Changed
+- Wrapped `base.css`, `utilities.css`, `index.css`, and all 21 theme stylesheets in CSS `@layer` (`mfs-base`, `mfs-theme`, `mfs-utilities`, `mfs-components`) for cascade safety; added `"sideEffects": ["*.css"]` in `package.json`.
+
 ## [1.6.0] - 2026-12-11
 
 ### Added

@@ -1,4 +1,5 @@
 /* Retro Theme: Classic Windows 95 / 98 desktop, crisp 0px corners, 3D outset/inset bevels */
+@layer mfs-theme {
 .theme-retro,
 [data-theme="retro"] {
   --theme-name: 'Retro 95';
@@ -63,4 +64,5 @@
     inset 2px 2px 0 #808080,
     inset -2px -2px 0 #ffffff,
     inset 3px 3px 0 #404040;
+}
 }

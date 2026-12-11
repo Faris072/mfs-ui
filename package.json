@@ -1,19 +1,39 @@
 {
   "name": "@mfs-atomic/ui",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Adaptive multi-theme Vue 3 UI component library with Claymorphism, Glassmorphism, and Neumorphism styles",
   "type": "module",
   "main": "./dist/mfs-theme.umd.cjs",
-  "module": "./dist/mfs-theme.js",
+  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/mfs-theme.js",
+      "import": "./dist/index.js",
       "require": "./dist/mfs-theme.umd.cjs"
     },
     "./style.css": "./dist/mfs-theme.css",
-    "./dist/mfs-theme.css": "./dist/mfs-theme.css"
+    "./dist/mfs-theme.css": "./dist/mfs-theme.css",
+    "./themes/*.css": "./dist/themes/*.css",
+    "./resolver": {
+      "types": "./dist/resolver.d.ts",
+      "import": "./dist/resolver.js"
+    },
+    "./components/*": {
+      "types": "./dist/components/*.vue.d.ts",
+      "import": "./dist/components/*.vue.js"
+    },
+    "./composables/*": {
+      "types": "./dist/composables/*.d.ts",
+      "import": "./dist/composables/*.js"
+    },
+    "./directives/*": {
+      "types": "./dist/directives/*.d.ts",
+      "import": "./dist/directives/*.js"
+    }
   },
   "files": [
     "dist"
@@ -39,7 +59,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
-    "build:lib": "vue-tsc -b && vite build --config vite.lib.config.ts",
+    "build:lib": "vue-tsc -b && vite build --config vite.lib.config.ts && vite build --config vite.lib.umd.config.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "prepublishOnly": "npm run build:lib"

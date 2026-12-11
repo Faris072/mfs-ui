@@ -1,4 +1,5 @@
 /* Hand-Drawn Theme: Warm sketchbook paper, charcoal ink strokes, playful offset shadows */
+@layer mfs-theme {
 .theme-hand-drawn,
 [data-theme="hand-drawn"] {
   --theme-name: 'Hand-Drawn';
@@ -44,4 +45,5 @@
   --card-shadow: 4px 5px 0 #1c1917;
 
   --input-shadow: inset 2px 2px 0 rgba(28, 25, 23, 0.08);
+}
 }

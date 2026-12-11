@@ -197,19 +197,28 @@ const syncRootClasses = (theme: ThemeType) => {
   body?.classList.remove(...THEME_CLASSES)
 }
 
-export function useTheme() {
-  const setTheme = (theme: ThemeType) => {
-    currentTheme.value = theme
-    if (typeof document !== 'undefined') {
-      const root = document.documentElement
-      if (root.getAttribute('data-theme') !== theme) {
-        root.setAttribute('data-theme', theme)
-      }
-      syncRootClasses(theme)
-      localStorage.setItem('active-theme', theme)
+const setTheme = (theme: ThemeType) => {
+  currentTheme.value = theme
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement
+    if (root.getAttribute('data-theme') !== theme) {
+      root.setAttribute('data-theme', theme)
     }
+    syncRootClasses(theme)
+    localStorage.setItem('active-theme', theme)
   }
+}
 
+export const loadTheme = async (theme: ThemeType): Promise<void> => {
+  try {
+    await import(`../themes/${theme}.css`)
+  } catch {
+    // Ignore if theme CSS cannot be dynamically imported (e.g. pre-bundled or non-CSS env)
+  }
+  setTheme(theme)
+}
+
+export function useTheme() {
   const initTheme = (defaultTheme: ThemeType = 'clay') => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('active-theme') as ThemeType | null
@@ -242,6 +251,7 @@ export function useTheme() {
     currentTheme,
     themeOptions: THEME_OPTIONS,
     setTheme,
-    initTheme
+    initTheme,
+    loadTheme
   }
 }

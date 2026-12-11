@@ -1,4 +1,5 @@
 /* Pixel Art Theme: 8-bit/16-bit arcade UI, crisp 0px corners, stepped pixel borders */
+@layer mfs-theme {
 .theme-pixel-art,
 [data-theme="pixel-art"] {
   --theme-name: 'Pixel Art';
@@ -61,4 +62,5 @@
 
   --input-shadow:
     inset 3px 3px 0 #11131f;
+}
 }

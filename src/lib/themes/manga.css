@@ -1,4 +1,5 @@
 /* Manga Theme: High-contrast black & white comic ink panels, sharp 0px edges, crimson accent */
+@layer mfs-theme {
 .theme-manga,
 [data-theme="manga"] {
   --theme-name: 'Manga';
@@ -44,4 +45,5 @@
   --card-shadow: 5px 5px 0 #000000;
 
   --input-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.12);
+}
 }

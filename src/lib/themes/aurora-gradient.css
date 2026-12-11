@@ -1,4 +1,5 @@
 /* Aurora Gradient Theme: Northern lights dark glass, emerald/cyan/violet iridescence */
+@layer mfs-theme {
 .theme-aurora-gradient,
 [data-theme="aurora-gradient"] {
   --theme-name: 'Aurora';
@@ -68,4 +69,5 @@
   --input-shadow:
     inset 0 2px 6px rgba(0, 0, 0, 0.45),
     0 0 8px rgba(52, 211, 153, 0.1);
+}
 }

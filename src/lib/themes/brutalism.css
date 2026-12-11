@@ -1,4 +1,5 @@
 /* Neo-Brutalism Theme: Vibrant electric accents, 3px solid border, hard offset shadows, 4px radius */
+@layer mfs-theme {
 .theme-brutalism,
 [data-theme="brutalism"] {
   --theme-name: 'Neo-Brutalism';
@@ -39,4 +40,5 @@
   --bevel-dark: transparent;
   --grid-gap: 16px;
   --backdrop-blur: none;
+}
 }

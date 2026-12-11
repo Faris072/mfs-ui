@@ -1,4 +1,5 @@
 /* Minimalism Theme: Clean monochrome/slate, 1px hairline border, shadow: none, crisp 8px radius */
+@layer mfs-theme {
 .theme-minimalism,
 [data-theme="minimalism"] {
   --theme-name: 'Minimalism';
@@ -37,4 +38,5 @@
   --bevel-dark: transparent;
   --grid-gap: 16px;
   --backdrop-blur: none;
+}
 }

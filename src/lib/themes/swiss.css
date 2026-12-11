@@ -1,4 +1,5 @@
 /* Swiss Editorial Theme: Stark off-white, sharp 0-2px radius, bold red/black accents, strong grid contrast */
+@layer mfs-theme {
 .theme-swiss,
 [data-theme="swiss"] {
   --theme-name: 'Swiss Editorial';
@@ -38,4 +39,5 @@
   --bevel-dark: transparent;
   --grid-gap: 12px;
   --backdrop-blur: none;
+}
 }
