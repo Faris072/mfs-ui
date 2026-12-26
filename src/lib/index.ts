@@ -51,7 +51,12 @@ import Steps from './components/Steps.vue'
 import ContextMenu from './components/ContextMenu.vue'
 import ScrollTop from './components/ScrollTop.vue'
 // Fase 6
-import DataTable, { type DataTableColumn, type DataTableSortMeta, type SortOrder } from './components/DataTable.vue'
+import DataTable, {
+  type DataTableColumn,
+  type DataTableRowReorderEvent,
+  type DataTableSortMeta,
+  type SortOrder
+} from './components/DataTable.vue'
 import Column from './components/Column.vue'
 import DataView from './components/DataView.vue'
 import Tree from './components/Tree.vue'
@@ -186,6 +191,7 @@ export {
   ColorPicker,
   DatePicker,
   DatePicker as Calendar,
+  DatePicker as DateTimePicker,
   Avatar,
   Chip,
   Chip as Tag,
@@ -224,6 +230,7 @@ export {
   ScrollTop,
   DataTable,
   type DataTableColumn,
+  type DataTableRowReorderEvent,
   type DataTableSortMeta,
   type SortOrder,
   Column,
@@ -363,6 +370,7 @@ const components: Record<string, Component> = {
   ColorPicker,
   DatePicker,
   Calendar: DatePicker,
+  DateTimePicker: DatePicker,
   Avatar,
   Chip,
   Tag: Chip,

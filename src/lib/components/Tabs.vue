@@ -7,14 +7,14 @@
       role="tablist"
       @keydown="handleKeydown"
     >
-      <span class="tabs__indicator mfs-rounded-full mfs-bg-primary" :style="indicatorStyle" aria-hidden="true" />
+      <span class="tabs__indicator mfs-rounded-pill mfs-bg-primary" :style="indicatorStyle" aria-hidden="true" />
       <button
         v-for="(item, index) in items"
         :key="item.key"
         :ref="(el) => setTabRef(item.key, el as HTMLButtonElement | null)"
         type="button"
         role="tab"
-        class="tabs__tab mfs-rounded-full mfs-bg-transparent"
+        class="tabs__tab mfs-rounded-pill mfs-bg-transparent"
         :class="{
           'tabs__tab--active': item.key === activeKey,
           'tabs__tab--disabled mfs-disabled': item.disabled

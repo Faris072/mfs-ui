@@ -3,6 +3,7 @@ import LandingView from '../views/LandingView.vue'
 import CatalogView from '../views/CatalogView.vue'
 import ThemeDetailView from '../views/ThemeDetailView.vue'
 import ComponentsView from '../views/ComponentsView.vue'
+import ChangelogView from '../views/ChangelogView.vue'
 
 const routes = [
   {
@@ -26,6 +27,11 @@ const routes = [
     name: 'components',
     component: ComponentsView,
     props: true
+  },
+  {
+    path: '/changelog',
+    name: 'changelog',
+    component: ChangelogView
   },
   {
     path: '/:pathMatch(.*)*',

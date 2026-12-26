@@ -250,6 +250,28 @@
         </DataTable>
       </div>
     </ComponentPreview>
+
+    <ComponentPreview
+      title="Row Reorder"
+      description="Drag rows by their grip handle or use ArrowUp / ArrowDown on the handle button to reorder rows."
+      :code="reorderCode"
+    >
+      <div class="mfs-stack mfs-gap-3">
+        <div v-if="lastRowReorder" class="mfs-text-xs mfs-text-muted">
+          {{ lastRowReorder }}
+        </div>
+        <DataTable
+          v-model:value="reorderRows"
+          :columns="basicCols"
+          reorderable-rows
+          @row-reorder="onRowReorder"
+        >
+          <template #cell-status="{ value }">
+            <Badge :variant="statusVariant(value)">{{ value }}</Badge>
+          </template>
+        </DataTable>
+      </div>
+    </ComponentPreview>
   </div>
 
   <!-- DataView -->
@@ -498,7 +520,7 @@ import { computed, ref } from 'vue'
 import ComponentPreview from '../ComponentPreview.vue'
 import type { ApiRow } from '../../data/componentDocs'
 import { Alert, Badge, Button, Column, DataTable, DataView, Tree } from '../../lib'
-import type { DataTableColumn, DataTableSortMeta, PaginationCursorChangePayload, SortOrder } from '../../lib'
+import type { DataTableColumn, DataTableRowReorderEvent, DataTableSortMeta, PaginationCursorChangePayload, SortOrder } from '../../lib'
 import type { DataViewLayout } from '../../lib/components/DataView.vue'
 import type { TreeNode } from '../../lib/components/Tree.vue'
 import InfiniteScroll from '../../lib/components/InfiniteScroll.vue'
@@ -548,6 +570,8 @@ const tableMultiSortMeta = ref<DataTableSortMeta[]>([
 ])
 const tableExpandedRows = ref<Record<string, unknown>[]>([])
 const tableVisibleColumns = ref<string[]>(teamCols.map((c) => c.key))
+const reorderRows = ref(teamRows.slice(0, 5).map((r) => ({ ...r })))
+const lastRowReorder = ref('')
 const lastSort = ref('1. status (asc), 2. score (desc)')
 const lastInspectedMember = ref('')
 
@@ -626,13 +650,25 @@ function loadCursorSlice(afterId: number | null, limit: number) {
 }
 
 function onCursorChange({ direction }: PaginationCursorChangePayload) {
-  if (direction === 'next' && cursorHasMore.value) {
+  if (direction === 'first') {
+    cursorStack.value = [null]
+    loadCursorSlice(null, cursorRowsPerPage.value)
+  } else if (direction === 'next' && cursorHasMore.value) {
     cursorStack.value = [...cursorStack.value, cursorNextToken.value]
     loadCursorSlice(cursorNextToken.value, cursorRowsPerPage.value)
   } else if (direction === 'prev' && cursorStack.value.length > 1) {
     const nextStack = cursorStack.value.slice(0, -1)
     cursorStack.value = nextStack
     loadCursorSlice(nextStack[nextStack.length - 1] ?? null, cursorRowsPerPage.value)
+  } else if (direction === 'last' && cursorHasMore.value) {
+    const limit = cursorRowsPerPage.value
+    const lastStart = Math.max(0, Math.floor((cursorAllRows.length - 1) / limit) * limit)
+    const stack: (number | null)[] = [null]
+    for (let i = limit; i <= lastStart; i += limit) {
+      stack.push(cursorAllRows[i - 1].id)
+    }
+    cursorStack.value = stack
+    loadCursorSlice(stack[stack.length - 1] ?? null, limit)
   }
 }
 
@@ -660,6 +696,10 @@ function onTableSort(payload: { key: string; order: SortOrder; multiSortMeta?: D
     return
   }
   lastSort.value = payload.order ? `${payload.key} (${payload.order})` : 'default'
+}
+
+function onRowReorder(payload: DataTableRowReorderEvent) {
+  lastRowReorder.value = `Moved row from index ${payload.dragIndex} to ${payload.dropIndex}`
 }
 
 function statusVariant(status: string): 'success' | 'warning' | 'surface' {
@@ -1002,6 +1042,36 @@ export async function fetchUsers(
   }
 ]
 
+const reorderCode = `<template>
+  <DataTable
+    v-model:value="rows"
+    :columns="columns"
+    reorderable-rows
+    @row-reorder="onRowReorder"
+  />
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { DataTable, type DataTableColumn, type DataTableRowReorderEvent } from '@mfs-atomic/ui'
+
+const columns: DataTableColumn[] = [
+  { key: 'name', label: 'Name' },
+  { key: 'role', label: 'Role' },
+  { key: 'status', label: 'Status' }
+]
+
+const rows = ref([
+  { id: 1, name: 'Alya Putri', role: 'Design Lead', status: 'Active' },
+  { id: 2, name: 'Bima Pratama', role: 'Frontend Engineer', status: 'Active' },
+  { id: 3, name: 'Citra Lestari', role: 'QA Specialist', status: 'Review' }
+])
+
+function onRowReorder({ dragIndex, dropIndex, value }: DataTableRowReorderEvent) {
+  console.log('Reordered', dragIndex, '->', dropIndex, value)
+}
+<\/script>`
+
 const cursorCodeTabs = [
   {
     label: 'Example.vue',
@@ -1118,11 +1188,16 @@ const dataTableApi = {
     { name: 'responsiveMode', type: "'card' | 'scroll'", default: "'card'", description: 'Mobile layout mode: stacked cards or horizontal scroll.' },
     { name: 'emptyText', type: 'string', default: "'No data available'", description: 'Fallback text when rows or search results are empty.' },
     { name: 'paginator', type: 'boolean', default: 'false', description: 'Renders integrated footer with rows-per-page selector and page controls.' },
-    { name: 'paginationMode', type: "'offset' | 'cursor'", default: "'offset'", description: 'Switches footer pagination between numbered offset pages and cursor prev/next controls.' },
+    { name: 'paginationMode', type: "'offset' | 'cursor'", default: "'offset'", description: 'Switches footer pagination between numbered offset pages and cursor first/prev/next/last controls.' },
+    { name: 'showFirstLast', type: 'boolean', default: 'true', description: 'Shows or hides First and Last buttons in cursor pagination mode.' },
+    { name: 'hasFirst', type: 'boolean', default: 'undefined', description: 'Overrides First button availability in cursor mode (falls back to hasPrev).' },
+    { name: 'hasLast', type: 'boolean', default: 'undefined', description: 'Overrides Last button availability in cursor mode (falls back to hasMore).' },
     { name: 'hasPrev', type: 'boolean', default: 'false', description: 'Enables the Previous button in cursor pagination mode.' },
     { name: 'hasMore', type: 'boolean', default: 'false', description: 'Enables the Next button in cursor pagination mode.' },
+    { name: 'firstLabel', type: 'string', default: '—', description: 'Optional text label for the First button.' },
     { name: 'prevLabel', type: 'string', default: '—', description: 'Optional text label for the Previous button.' },
     { name: 'nextLabel', type: 'string', default: '—', description: 'Optional text label for the Next button.' },
+    { name: 'lastLabel', type: 'string', default: '—', description: 'Optional text label for the Last button.' },
     { name: 'rowsPerPage', type: 'number', default: '10', description: 'Number of rows displayed per page (supports v-model:rows-per-page).' },
     { name: 'rowsPerPageOptions', type: 'number[]', default: '[10, 25, 50, 100]', description: 'Selectable page size options in the paginator footer.' },
     { name: 'page', type: 'number', default: '1', description: 'Active 1-based page number (supports v-model:page).' },
@@ -1131,9 +1206,11 @@ const dataTableApi = {
     { name: 'lazy', type: 'boolean', default: 'false', description: 'Disables client-side slicing/filtering/sorting for server-driven pagination.' },
     { name: 'loading', type: 'boolean', default: 'false', description: 'Displays loading overlay and disables pagination controls.' },
     { name: 'sortMode', type: "'single' | 'multiple'", default: "'single'", description: 'Enables single-column sorting or prioritized multi-column sorting.' },
-    { name: 'multiSortMeta', type: 'DataTableSortMeta[]', default: '[]', description: 'Ordered array of active sort descriptors ({ key, order }) for multiple sort mode (supports v-model:multi-sort-meta).' }
+    { name: 'multiSortMeta', type: 'DataTableSortMeta[]', default: '[]', description: 'Ordered array of active sort descriptors ({ key, order }) for multiple sort mode (supports v-model:multi-sort-meta).' },
+    { name: 'reorderableRows', type: 'boolean', default: 'false', description: 'Renders a drag handle column and enables HTML5 drag-and-drop and keyboard row reordering.' }
   ],
   events: [
+    { name: 'update:value', type: '(value: Record<string, any>[]) => void', description: 'Emitted when rows are reordered (supports v-model:value).' },
     { name: 'update:selection', type: '(value: Record<string, any> | Record<string, any>[] | null) => void', description: 'Emitted when row selection changes.' },
     { name: 'update:expandedRows', type: '(rows: Record<string, unknown>[]) => void', description: 'Emitted when the list of expanded rows changes.' },
     { name: 'update:visibleColumns', type: '(keys: string[]) => void', description: 'Emitted when toggled visible column keys change.' },
@@ -1144,21 +1221,26 @@ const dataTableApi = {
     { name: 'update:first', type: '(first: number) => void', description: 'Emitted with the new zero-based first row index.' },
     { name: 'update:multiSortMeta', type: '(meta: DataTableSortMeta[]) => void', description: 'Emitted when the active multi-column sort stack changes.' },
     { name: 'page', type: '(payload: { page: number; first: number; rows: number; pageCount: number }) => void', description: 'Emitted on page or page-size changes.' },
+    { name: 'first', type: '() => void', description: 'Emitted when First is clicked in cursor pagination mode.' },
     { name: 'prev', type: '() => void', description: 'Emitted when Previous is clicked in cursor pagination mode.' },
     { name: 'next', type: '() => void', description: 'Emitted when Next is clicked in cursor pagination mode.' },
-    { name: 'cursor-change', type: "(payload: { direction: 'prev' | 'next' }) => void", description: 'Emitted on Previous/Next click in cursor pagination mode.' },
+    { name: 'last', type: '() => void', description: 'Emitted when Last is clicked in cursor pagination mode.' },
+    { name: 'cursor-change', type: "(payload: { direction: 'first' | 'prev' | 'next' | 'last' }) => void", description: 'Emitted on First/Previous/Next/Last click in cursor pagination mode.' },
     { name: 'sort', type: "(payload: { key: string; order: 'asc' | 'desc' | null; multiSortMeta?: DataTableSortMeta[] }) => void", description: 'Emitted when a sortable column header is clicked.' },
     { name: 'row-click', type: '(row: Record<string, any>) => void', description: 'Emitted when a table row is clicked.' },
     { name: 'row-expand', type: '(row: Record<string, unknown>) => void', description: 'Emitted when a row is expanded.' },
-    { name: 'row-collapse', type: '(row: Record<string, unknown>) => void', description: 'Emitted when a row is collapsed.' }
+    { name: 'row-collapse', type: '(row: Record<string, unknown>) => void', description: 'Emitted when a row is collapsed.' },
+    { name: 'row-reorder', type: '(payload: DataTableRowReorderEvent) => void', description: 'Emitted when a row is reordered via drag-and-drop or keyboard ArrowUp/ArrowDown.' }
   ],
   slots: [
     { name: 'header', description: 'Custom toolbar content placed before the search input.' },
     { name: 'cell-[key]', description: 'Custom cell template receiving { row, value, column, index }.' },
     { name: 'expansion', description: 'Custom expanded row detail template receiving { row, index }.' },
     { name: 'empty', description: 'Custom empty state content when no rows are displayed.' },
+    { name: 'first', description: 'Custom content forwarded to the footer Pagination #first slot.' },
     { name: 'prev', description: 'Custom content forwarded to the footer Pagination #prev slot.' },
-    { name: 'next', description: 'Custom content forwarded to the footer Pagination #next slot.' }
+    { name: 'next', description: 'Custom content forwarded to the footer Pagination #next slot.' },
+    { name: 'last', description: 'Custom content forwarded to the footer Pagination #last slot.' }
   ]
 }
 

@@ -384,6 +384,48 @@
           <code>{{ formatRangeVal(dateRange) }}</code>
         </div>
       </div>
+
+      <div class="mfs-stack">
+        <DatePicker
+          v-model="selectedDateTime"
+          label="DateTime Picker (showTime)"
+          show-time
+          hint="24-hour date & time selection."
+        />
+        <div class="mfs-row mfs-gap-2 mfs-px-3 mfs-py-2 mfs-rounded-sm mfs-surface-subtle mfs-text-xs demo-readout">
+          <span class="mfs-text-muted mfs-font-semibold">selectedDateTime:</span>
+          <code>{{ formatDateTimeVal(selectedDateTime) }}</code>
+        </div>
+      </div>
+
+      <div class="mfs-stack">
+        <DatePicker
+          v-model="selectedDateTime12"
+          label="12-Hour + Seconds"
+          show-time
+          hour-format="12"
+          show-seconds
+          :minute-step="5"
+          hint="12h AM/PM with seconds & 5-minute step."
+        />
+        <div class="mfs-row mfs-gap-2 mfs-px-3 mfs-py-2 mfs-rounded-sm mfs-surface-subtle mfs-text-xs demo-readout">
+          <span class="mfs-text-muted mfs-font-semibold">selectedDateTime12:</span>
+          <code>{{ formatDateTimeVal(selectedDateTime12) }}</code>
+        </div>
+      </div>
+
+      <div class="mfs-stack">
+        <DatePicker
+          v-model="selectedTimeOnly"
+          label="Time Only (timeOnly)"
+          time-only
+          hint="Time-only picker without calendar grid."
+        />
+        <div class="mfs-row mfs-gap-2 mfs-px-3 mfs-py-2 mfs-rounded-sm mfs-surface-subtle mfs-text-xs demo-readout">
+          <span class="mfs-text-muted mfs-font-semibold">selectedTimeOnly:</span>
+          <code>{{ formatDateTimeVal(selectedTimeOnly) }}</code>
+        </div>
+      </div>
     </div>
   </ComponentPreview>
 
@@ -1021,10 +1063,18 @@ const dateRange = ref<[Date, Date] | null>([
   new Date(today.getFullYear(), today.getMonth(), 14)
 ])
 const minDate = new Date(today.getFullYear(), today.getMonth(), 1)
+const selectedDateTime = ref<Date | null>(new Date(today.getFullYear(), today.getMonth(), today.getDate(), 14, 30, 0))
+const selectedDateTime12 = ref<Date | null>(new Date(today.getFullYear(), today.getMonth(), today.getDate(), 9, 15, 30))
+const selectedTimeOnly = ref<Date | null>(new Date(today.getFullYear(), today.getMonth(), today.getDate(), 16, 45, 0))
 
 const formatDateVal = (val: Date | [Date, Date] | null) => {
   if (!val || Array.isArray(val)) return 'null'
   return val.toISOString().slice(0, 10)
+}
+
+const formatDateTimeVal = (val: Date | [Date, Date] | null) => {
+  if (!val || Array.isArray(val)) return 'null'
+  return val.toLocaleString()
 }
 
 const formatRangeVal = (val: Date | [Date, Date] | null) => {
@@ -1038,21 +1088,31 @@ import { DatePicker } from '@mfs-atomic/ui'
 
 const selectedDate = ref<Date | null>(new Date())
 const dateRange = ref<[Date, Date] | null>(null)
+const selectedDateTime = ref<Date | null>(new Date())
+const selectedTimeOnly = ref<Date | null>(new Date())
 <\/script>
 
 <template>
   <DatePicker v-model="selectedDate" label="Release Date" />
   <DatePicker v-model="dateRange" label="Sprint Window" range />
+  <DatePicker v-model="selectedDateTime" label="Date & Time" show-time />
+  <DatePicker v-model="selectedDateTime" label="12h + Seconds" show-time hour-format="12" show-seconds :minute-step="5" />
+  <DatePicker v-model="selectedTimeOnly" label="Time Only" time-only />
 </template>`
 
 const datePickerApi: ApiSpec = {
   props: [
     { name: 'modelValue', type: 'DateInput | [DateInput, DateInput] | null', default: 'null', description: 'Selected Date/string or [start, end] tuple.' },
     { name: 'range', type: 'boolean', default: 'false', description: 'Enables start–end range selection.' },
+    { name: 'showTime', type: 'boolean', default: 'false', description: 'Enables time picker alongside the calendar.' },
+    { name: 'timeOnly', type: 'boolean', default: 'false', description: 'Hides the calendar grid and shows only the time picker.' },
+    { name: 'hourFormat', type: "'24' | '12'", default: "'24'", description: 'Hour format (24-hour or 12-hour with AM/PM toggle).' },
+    { name: 'showSeconds', type: 'boolean', default: 'false', description: 'Shows seconds stepper in the time picker.' },
+    { name: 'minuteStep', type: 'number', default: '1', description: 'Step increment for minute stepper buttons.' },
     { name: 'min', type: 'Date | string', description: 'Minimum selectable date.' },
     { name: 'max', type: 'Date | string', description: 'Maximum selectable date.' },
     { name: 'label', type: 'string', description: 'Field label.' },
-    { name: 'placeholder', type: 'string', default: "'Select date'", description: 'Placeholder when empty.' },
+    { name: 'placeholder', type: 'string', default: "'Select date' | 'Select date & time' | 'Select time'", description: 'Placeholder when empty.' },
     { name: 'hint', type: 'string', description: 'Helper text.' },
     { name: 'error', type: 'string', description: 'Error message.' },
     { name: 'required', type: 'boolean', default: 'false', description: 'Marks field as required.' },

@@ -35,7 +35,7 @@ describe('Pagination', () => {
     expect(wrapper.emitted('change')?.[0]).toEqual([{ page: 2, perPage: 10 }])
   })
 
-  it('renders cursor mode without first/last, page numbers, ellipsis, or jump form', () => {
+  it('renders cursor mode with first/last by default and hides page numbers, ellipsis, and jump form', () => {
     const wrapper = mount(Pagination, {
       props: {
         mode: 'cursor',
@@ -45,11 +45,46 @@ describe('Pagination', () => {
       }
     })
 
-    expect(wrapper.find('button[aria-label="First page"]').exists()).toBe(false)
-    expect(wrapper.find('button[aria-label="Last page"]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label="First page"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Last page"]').exists()).toBe(true)
     expect(wrapper.findAll('.pagination__btn--page')).toHaveLength(0)
     expect(wrapper.find('.pagination__ellipsis').exists()).toBe(false)
     expect(wrapper.find('.pagination__jump').exists()).toBe(false)
+
+    const hiddenFirstLast = mount(Pagination, {
+      props: {
+        mode: 'cursor',
+        showFirstLast: false,
+        hasPrev: true,
+        hasMore: true
+      }
+    })
+    expect(hiddenFirstLast.find('button[aria-label="First page"]').exists()).toBe(false)
+    expect(hiddenFirstLast.find('button[aria-label="Last page"]').exists()).toBe(false)
+  })
+
+  it('respects hasFirst/hasLast overrides and falls back to hasPrev/hasMore in cursor mode', () => {
+    const fallbackWrapper = mount(Pagination, {
+      props: {
+        mode: 'cursor',
+        hasPrev: false,
+        hasMore: true
+      }
+    })
+    expect((fallbackWrapper.find('button[aria-label="First page"]').element as HTMLButtonElement).disabled).toBe(true)
+    expect((fallbackWrapper.find('button[aria-label="Last page"]').element as HTMLButtonElement).disabled).toBe(false)
+
+    const overrideWrapper = mount(Pagination, {
+      props: {
+        mode: 'cursor',
+        hasPrev: true,
+        hasMore: true,
+        hasFirst: false,
+        hasLast: false
+      }
+    })
+    expect((overrideWrapper.find('button[aria-label="First page"]').element as HTMLButtonElement).disabled).toBe(true)
+    expect((overrideWrapper.find('button[aria-label="Last page"]').element as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('respects hasPrev, hasMore, and loading disabled states in cursor mode', () => {
@@ -79,7 +114,7 @@ describe('Pagination', () => {
     expect((loadingWrapper.find('button[aria-label="Next page"]').element as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('emits prev, next, cursor-change, and update:rowsPerPage in cursor mode', async () => {
+  it('emits first, prev, next, last, cursor-change, and update:rowsPerPage in cursor mode', async () => {
     const wrapper = mount(Pagination, {
       props: {
         mode: 'cursor',
@@ -90,13 +125,21 @@ describe('Pagination', () => {
       }
     })
 
+    await wrapper.find('button[aria-label="First page"]').trigger('click')
+    expect(wrapper.emitted('first')).toHaveLength(1)
+    expect(wrapper.emitted('cursor-change')?.[0]).toEqual([{ direction: 'first' }])
+
     await wrapper.find('button[aria-label="Previous page"]').trigger('click')
     expect(wrapper.emitted('prev')).toHaveLength(1)
-    expect(wrapper.emitted('cursor-change')?.[0]).toEqual([{ direction: 'prev' }])
+    expect(wrapper.emitted('cursor-change')?.[1]).toEqual([{ direction: 'prev' }])
 
     await wrapper.find('button[aria-label="Next page"]').trigger('click')
     expect(wrapper.emitted('next')).toHaveLength(1)
-    expect(wrapper.emitted('cursor-change')?.[1]).toEqual([{ direction: 'next' }])
+    expect(wrapper.emitted('cursor-change')?.[2]).toEqual([{ direction: 'next' }])
+
+    await wrapper.find('button[aria-label="Last page"]').trigger('click')
+    expect(wrapper.emitted('last')).toHaveLength(1)
+    expect(wrapper.emitted('cursor-change')?.[3]).toEqual([{ direction: 'last' }])
 
     const select = wrapper.findComponent(Select)
     expect(select.exists()).toBe(true)
@@ -106,18 +149,22 @@ describe('Pagination', () => {
     expect(wrapper.emitted('update:rowsPerPage')?.[0]).toEqual([25])
   })
 
-  it('supports prevLabel/nextLabel props and #prev/#next slots', () => {
+  it('supports firstLabel/prevLabel/nextLabel/lastLabel props and #first/#prev/#next/#last slots', () => {
     const withLabels = mount(Pagination, {
       props: {
         mode: 'cursor',
         hasPrev: true,
         hasMore: true,
+        firstLabel: 'Start',
         prevLabel: 'Older',
-        nextLabel: 'Newer'
+        nextLabel: 'Newer',
+        lastLabel: 'End'
       }
     })
+    expect(withLabels.find('button[aria-label="Start"]').text()).toContain('Start')
     expect(withLabels.find('button[aria-label="Older"]').text()).toContain('Older')
     expect(withLabels.find('button[aria-label="Newer"]').text()).toContain('Newer')
+    expect(withLabels.find('button[aria-label="End"]').text()).toContain('End')
 
     const withSlots = mount(Pagination, {
       props: {
@@ -126,12 +173,16 @@ describe('Pagination', () => {
         hasMore: true
       },
       slots: {
+        first: '<span class="custom-first">Top</span>',
         prev: '<span class="custom-prev">Back</span>',
-        next: '<span class="custom-next">Forward</span>'
+        next: '<span class="custom-next">Forward</span>',
+        last: '<span class="custom-last">Bottom</span>'
       }
     })
+    expect(withSlots.find('.custom-first').text()).toBe('Top')
     expect(withSlots.find('.custom-prev').text()).toBe('Back')
     expect(withSlots.find('.custom-next').text()).toBe('Forward')
+    expect(withSlots.find('.custom-last').text()).toBe('Bottom')
   })
 })
 
@@ -163,7 +214,7 @@ describe('DataTable cursor pagination', () => {
     expect(wrapper.findAll('tbody tr.data-table__row')).toHaveLength(4)
   })
 
-  it('forwards prev, next, cursor-change, and #prev/#next slots in cursor mode', async () => {
+  it('forwards first, prev, next, last, cursor-change, and #first/#prev/#next/#last slots in cursor mode', async () => {
     const wrapper = mount(DataTable, {
       props: {
         columns,
@@ -173,26 +224,38 @@ describe('DataTable cursor pagination', () => {
         rowsPerPage: 2,
         hasPrev: true,
         hasMore: true,
+        firstLabel: 'First',
         prevLabel: 'Prev',
-        nextLabel: 'Next'
+        nextLabel: 'Next',
+        lastLabel: 'Last'
       },
       slots: {
+        first: '<span class="dt-first">Custom First</span>',
         prev: '<span class="dt-prev">Custom Prev</span>',
-        next: '<span class="dt-next">Custom Next</span>'
+        next: '<span class="dt-next">Custom Next</span>',
+        last: '<span class="dt-last">Custom Last</span>'
       }
     })
 
+    expect(wrapper.find('.dt-first').text()).toBe('Custom First')
     expect(wrapper.find('.dt-prev').text()).toBe('Custom Prev')
     expect(wrapper.find('.dt-next').text()).toBe('Custom Next')
+    expect(wrapper.find('.dt-last').text()).toBe('Custom Last')
 
+    await wrapper.find('button[aria-label="First"]').trigger('click')
     await wrapper.find('button[aria-label="Prev"]').trigger('click')
     await wrapper.find('button[aria-label="Next"]').trigger('click')
+    await wrapper.find('button[aria-label="Last"]').trigger('click')
 
+    expect(wrapper.emitted('first')).toHaveLength(1)
     expect(wrapper.emitted('prev')).toHaveLength(1)
     expect(wrapper.emitted('next')).toHaveLength(1)
+    expect(wrapper.emitted('last')).toHaveLength(1)
     expect(wrapper.emitted('cursor-change')).toEqual([
+      [{ direction: 'first' }],
       [{ direction: 'prev' }],
-      [{ direction: 'next' }]
+      [{ direction: 'next' }],
+      [{ direction: 'last' }]
     ])
   })
 })

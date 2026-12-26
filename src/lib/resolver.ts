@@ -18,6 +18,7 @@ const COMPONENT_ALIASES: Record<string, string> = {
   Dialog: 'Modal',
   Dropdown: 'Select',
   Calendar: 'DatePicker',
+  DateTimePicker: 'DatePicker',
   Tag: 'Chip',
   Message: 'Alert',
   Sidebar: 'Drawer',

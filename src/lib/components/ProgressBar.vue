@@ -9,7 +9,7 @@
       :style="{ height }"
     >
       <div
-        class="mfs-progress__bar mfs-rounded-full"
+        class="mfs-progress__bar mfs-rounded-pill"
         :class="[
           `mfs-progress__bar--${variant}`,
           { 'mfs-progress__bar--indeterminate': indeterminate }

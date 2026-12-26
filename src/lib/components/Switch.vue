@@ -7,7 +7,7 @@
       :disabled="disabled"
       @change="handleChange"
     />
-    <span v-liquid-glass class="switch__track mfs-rounded-full mfs-shadow-inset">
+    <span v-liquid-glass class="switch__track mfs-rounded-pill mfs-shadow-inset">
       <span class="switch__thumb mfs-shadow"></span>
     </span>
     <span v-if="label || $slots.default" class="switch__label">
@@ -47,6 +47,7 @@ const handleChange = (e: Event) => {
 .switch {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 10px;
   cursor: pointer;
   user-select: none;
@@ -68,6 +69,8 @@ const handleChange = (e: Event) => {
 
 .switch__track {
   position: relative;
+  flex-shrink: 0;
+  box-sizing: border-box;
   width: 52px;
   height: 28px;
   background-color: var(--surface);
@@ -80,9 +83,13 @@ const handleChange = (e: Event) => {
 
 .switch__thumb {
   position: absolute;
+  top: 50%;
   left: 3px;
   width: 22px;
   height: 22px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  transform: translateY(-50%);
   background-color: #ffffff;
   border-radius: 50%;
   transition: left 0.2s cubic-bezier(0.2, 0, 0, 1), background-color 0.2s cubic-bezier(0.2, 0, 0, 1);
@@ -93,7 +100,7 @@ const handleChange = (e: Event) => {
 }
 
 .switch__input:checked + .switch__track .switch__thumb {
-  left: 27px;
+  left: calc(100% - 25px);
   background-color: #ffffff;
 }
 

@@ -21,7 +21,7 @@
       @pointercancel="onPointerUp"
       @keydown="onKeyDown"
     >
-      <span class="splitter__handle mfs-rounded-full" />
+      <span class="splitter__handle mfs-rounded-pill" />
     </div>
 
     <div class="splitter__pane splitter__pane--second">

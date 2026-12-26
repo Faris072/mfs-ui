@@ -124,8 +124,10 @@
           :has-more="cursorPageIndex < cursorTokens.length - 1"
           prev-label="Previous"
           next-label="Next"
+          @first="onCursorFirst"
           @prev="onCursorPrev"
           @next="onCursorNext"
+          @last="onCursorLast"
         />
         <p class="mfs-m-0 mfs-text-sm mfs-text-muted demo-status">
           Cursor: <strong>{{ cursorTokens[cursorPageIndex] ?? 'start' }}</strong> &middot;
@@ -486,11 +488,17 @@ const totalPages = computed(() => Math.max(1, Math.ceil(240 / perPage.value)))
 const cursorTokens = ['cur_001', 'cur_011', 'cur_021', 'cur_031']
 const cursorPageIndex = ref(0)
 const cursorPerPage = ref(10)
+const onCursorFirst = () => {
+  cursorPageIndex.value = 0
+}
 const onCursorPrev = () => {
   if (cursorPageIndex.value > 0) cursorPageIndex.value -= 1
 }
 const onCursorNext = () => {
   if (cursorPageIndex.value < cursorTokens.length - 1) cursorPageIndex.value += 1
+}
+const onCursorLast = () => {
+  cursorPageIndex.value = cursorTokens.length - 1
 }
 
 const cursorPaginationCode = `<template>
@@ -586,15 +594,20 @@ const paginationApi = {
   props: [
     { name: 'modelValue', type: 'number', default: '1', description: 'Current 1-based page number (offset mode).' },
     { name: 'total', type: 'number', default: '0', description: 'Total number of items (offset mode).' },
-    { name: 'mode', type: "'offset' | 'cursor'", default: "'offset'", description: 'Switches between numbered offset pages and cursor prev/next controls.' },
+    { name: 'mode', type: "'offset' | 'cursor'", default: "'offset'", description: 'Switches between numbered offset pages and cursor first/prev/next/last controls.' },
+    { name: 'showFirstLast', type: 'boolean', default: 'true', description: 'Shows or hides First and Last buttons in cursor mode.' },
+    { name: 'hasFirst', type: 'boolean', default: 'undefined', description: 'Overrides First button availability in cursor mode (falls back to hasPrev).' },
+    { name: 'hasLast', type: 'boolean', default: 'undefined', description: 'Overrides Last button availability in cursor mode (falls back to hasMore).' },
     { name: 'hasPrev', type: 'boolean', default: 'false', description: 'Enables the Previous button in cursor mode.' },
     { name: 'hasMore', type: 'boolean', default: 'false', description: 'Enables the Next button in cursor mode.' },
     { name: 'perPage', type: 'number', default: '10', description: 'Number of items displayed per page.' },
     { name: 'rowsPerPage', type: 'number', default: '—', description: 'Alias/override for perPage (supports v-model:rows-per-page).' },
     { name: 'perPageOptions', type: 'number[]', default: '[10, 25, 50, 100]', description: 'Selectable page-size options; pass [] to hide selector.' },
     { name: 'rowsPerPageOptions', type: 'number[]', default: '—', description: 'Alias/override for perPageOptions.' },
+    { name: 'firstLabel', type: 'string', default: '—', description: 'Optional text label rendered inside the First button.' },
     { name: 'prevLabel', type: 'string', default: '—', description: 'Optional text label rendered inside the Previous button.' },
     { name: 'nextLabel', type: 'string', default: '—', description: 'Optional text label rendered inside the Next button.' },
+    { name: 'lastLabel', type: 'string', default: '—', description: 'Optional text label rendered inside the Last button.' },
     { name: 'showJumpTo', type: 'boolean', default: 'false', description: 'Shows numeric input form to jump directly to a page (offset mode).' },
     { name: 'siblingCount', type: 'number', default: '1', description: 'Number of sibling page buttons shown around the current page.' },
     { name: 'loading', type: 'boolean', default: 'false', description: 'Disables controls and sets aria-busy.' },
@@ -605,13 +618,17 @@ const paginationApi = {
     { name: 'update:perPage', type: '(perPage: number) => void', description: 'Emitted when the per-page selector changes.' },
     { name: 'update:rowsPerPage', type: '(rowsPerPage: number) => void', description: 'Emitted alongside update:perPage when the selector changes.' },
     { name: 'change', type: '(payload: { page: number; perPage: number }) => void', description: 'Emitted whenever page or perPage updates.' },
+    { name: 'first', type: '() => void', description: 'Emitted when First is clicked in cursor mode.' },
     { name: 'prev', type: '() => void', description: 'Emitted when Previous is clicked in cursor mode.' },
     { name: 'next', type: '() => void', description: 'Emitted when Next is clicked in cursor mode.' },
-    { name: 'cursor-change', type: "(payload: { direction: 'prev' | 'next' }) => void", description: 'Emitted on Previous/Next click in cursor mode.' }
+    { name: 'last', type: '() => void', description: 'Emitted when Last is clicked in cursor mode.' },
+    { name: 'cursor-change', type: "(payload: { direction: 'first' | 'prev' | 'next' | 'last' }) => void", description: 'Emitted on First/Previous/Next/Last click in cursor mode.' }
   ],
   slots: [
+    { name: 'first', description: 'Custom content for the First button.' },
     { name: 'prev', description: 'Custom content for the Previous button.' },
-    { name: 'next', description: 'Custom content for the Next button.' }
+    { name: 'next', description: 'Custom content for the Next button.' },
+    { name: 'last', description: 'Custom content for the Last button.' }
   ]
 }
 

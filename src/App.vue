@@ -20,6 +20,9 @@
             <router-link to="/components" class="nav-simple-link mfs-pill mfs-font-semibold mfs-text mfs-transition">
               Components
             </router-link>
+            <router-link to="/changelog" class="nav-simple-link mfs-pill mfs-font-semibold mfs-text mfs-transition">
+              Changelog
+            </router-link>
             <router-link to="/catalog" class="nav-cta-btn mfs-inline-flex mfs-items-center mfs-justify-center mfs-gap-1-5 mfs-pill mfs-bg-primary mfs-shadow mfs-font-semibold mfs-transition">
               <span>Next: Choose Theme</span>
               <ArrowRight :size="15" />
@@ -42,6 +45,13 @@
                 :class="{ 'is-active': route.path.startsWith('/components') }"
               >
                 Components
+              </router-link>
+              <router-link
+                to="/changelog"
+                class="nav-tab mfs-pill mfs-inline-flex mfs-items-center mfs-justify-center mfs-font-medium mfs-text-muted mfs-border-none mfs-bg-transparent mfs-cursor-pointer mfs-transition"
+                :class="{ 'is-active': route.path === '/changelog' }"
+              >
+                Changelog
               </router-link>
             </nav>
 
@@ -75,7 +85,7 @@
             rel="noopener noreferrer"
             class="npm-link mfs-inline-flex mfs-items-center mfs-pill mfs-surface-subtle mfs-shadow mfs-font-medium mfs-transition"
           >
-            <span>npm v1.2.0</span>
+            <span>npm v{{ pkg.version }}</span>
           </a>
         </div>
 
@@ -96,13 +106,20 @@
       <!-- Mobile Dropdown Drawer -->
       <div v-if="mobileMenuOpen" class="mfs-surface mfs-border-none mfs-border-t mfs-py-4 mfs-px-5">
         <template v-if="isLanding">
-          <div class="mobile-nav-row mfs-flex mfs-gap-2 mfs-mb-3">
+          <div class="mobile-nav-row mfs-flex mfs-flex-wrap mfs-gap-2 mfs-mb-3">
             <router-link
               to="/components"
               class="nav-tab mobile-outline-tab mfs-pill mfs-inline-flex mfs-items-center mfs-justify-center mfs-font-medium mfs-cursor-pointer mfs-transition"
               @click="mobileMenuOpen = false"
             >
               Components
+            </router-link>
+            <router-link
+              to="/changelog"
+              class="nav-tab mobile-outline-tab mfs-pill mfs-inline-flex mfs-items-center mfs-justify-center mfs-font-medium mfs-cursor-pointer mfs-transition"
+              @click="mobileMenuOpen = false"
+            >
+              Changelog
             </router-link>
             <router-link
               to="/catalog"
@@ -116,7 +133,7 @@
         </template>
 
         <template v-else>
-          <div class="mobile-nav-row mfs-flex mfs-gap-2 mfs-mb-3">
+          <div class="mobile-nav-row mfs-flex mfs-flex-wrap mfs-gap-2 mfs-mb-3">
             <router-link
               to="/catalog"
               class="nav-tab mfs-pill mfs-inline-flex mfs-items-center mfs-justify-center mfs-font-medium mfs-text-muted mfs-border-none mfs-bg-transparent mfs-cursor-pointer mfs-transition"
@@ -132,6 +149,14 @@
               @click="mobileMenuOpen = false"
             >
               Components
+            </router-link>
+            <router-link
+              to="/changelog"
+              class="nav-tab mfs-pill mfs-inline-flex mfs-items-center mfs-justify-center mfs-font-medium mfs-text-muted mfs-border-none mfs-bg-transparent mfs-cursor-pointer mfs-transition"
+              :class="{ 'is-active': route.path === '/changelog' }"
+              @click="mobileMenuOpen = false"
+            >
+              Changelog
             </router-link>
           </div>
 
@@ -223,6 +248,7 @@ import {
   BookOpen
 } from 'lucide-vue-next'
 import { useTheme, Button, Select, Toast, ConfirmDialog, PageTransition, type ThemeType } from './lib'
+import pkg from '../package.json'
 
 const route = useRoute()
 const router = useRouter()

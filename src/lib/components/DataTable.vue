@@ -75,6 +75,7 @@
       <table class="data-table__table mfs-w-full mfs-text-left">
         <thead class="data-table__head">
           <tr>
+            <th v-if="reorderableRows" class="data-table__th data-table__th--reorder mfs-text-muted" aria-label="Reorder row" />
             <th v-if="expandable" class="data-table__th data-table__th--expand mfs-text-muted" aria-label="Expand row" />
             <th v-if="selectionType" class="data-table__th data-table__th--select mfs-text-muted mfs-whitespace-nowrap">
               <Checkbox
@@ -156,11 +157,43 @@
               class="data-table__row"
               :class="{
                 'data-table__row--selected': isRowSelected(row, rowIndex),
-                'data-table__row--expanded': expandable && isRowExpanded(row, rowIndex)
+                'data-table__row--expanded': expandable && isRowExpanded(row, rowIndex),
+                'data-table__row--dragging': draggingRowIndex === rowIndex,
+                'data-table__row--drop-before': dropTargetRowIndex === rowIndex && dropRowPosition === 'before',
+                'data-table__row--drop-after': dropTargetRowIndex === rowIndex && dropRowPosition === 'after'
               }"
+              :draggable="reorderableRows && !loading"
               :aria-selected="selectionType ? isRowSelected(row, rowIndex) : undefined"
               @click="onRowClick(row, rowIndex)"
+              @dragstart="onRowDragStart($event, row, rowIndex)"
+              @dragover="onRowDragOver($event, rowIndex)"
+              @drop="onRowDrop($event, rowIndex)"
+              @dragend="onRowDragEnd"
             >
+              <td
+                v-if="reorderableRows"
+                class="data-table__td data-table__td--reorder"
+                data-label="Reorder"
+                @click.stop
+              >
+                <button
+                  :ref="(el) => setReorderHandleRef(el, rowIndex)"
+                  type="button"
+                  class="data-table__reorder-handle mfs-focus-ring"
+                  :disabled="loading"
+                  aria-label="Drag to reorder row"
+                  @keydown="onReorderKeyDown($event, rowIndex)"
+                >
+                  <svg class="data-table__reorder-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <circle cx="5.5" cy="3.5" r="1.2" />
+                    <circle cx="10.5" cy="3.5" r="1.2" />
+                    <circle cx="5.5" cy="8" r="1.2" />
+                    <circle cx="10.5" cy="8" r="1.2" />
+                    <circle cx="5.5" cy="12.5" r="1.2" />
+                    <circle cx="10.5" cy="12.5" r="1.2" />
+                  </svg>
+                </button>
+              </td>
               <td
                 v-if="expandable"
                 class="data-table__td data-table__td--expand"
@@ -264,21 +297,34 @@
         :per-page="effectiveRowsPerPage"
         :per-page-options="[]"
         :mode="paginationMode"
+        :show-first-last="showFirstLast"
+        :has-first="hasFirst"
+        :has-last="hasLast"
         :has-more="hasMore"
         :has-prev="hasPrev"
+        :first-label="firstLabel"
         :prev-label="prevLabel"
         :next-label="nextLabel"
+        :last-label="lastLabel"
         :loading="loading"
         @update:model-value="onPageChange"
+        @first="emit('first')"
         @prev="emit('prev')"
         @next="emit('next')"
+        @last="emit('last')"
         @cursor-change="emit('cursor-change', $event)"
       >
+        <template v-if="$slots.first" #first>
+          <slot name="first" />
+        </template>
         <template v-if="$slots.prev" #prev>
           <slot name="prev" />
         </template>
         <template v-if="$slots.next" #next>
           <slot name="next" />
+        </template>
+        <template v-if="$slots.last" #last>
+          <slot name="last" />
         </template>
       </Pagination>
     </div>
@@ -299,6 +345,7 @@ import Pagination, {
   type PaginationMode
 } from './Pagination.vue'
 import Select from './Select.vue'
+import { dragState, endDrag, getDropPosition, reorderArray, startDrag } from '../composables/useDragDrop'
 
 export interface DataTableColumn {
   key: string
@@ -313,6 +360,12 @@ export type SortOrder = 'asc' | 'desc' | null
 export interface DataTableSortMeta {
   key: string
   order: 'asc' | 'desc'
+}
+
+export interface DataTableRowReorderEvent {
+  dragIndex: number
+  dropIndex: number
+  value: Record<string, any>[]
 }
 
 const props = withDefaults(
@@ -331,10 +384,15 @@ const props = withDefaults(
     lazy?: boolean
     paginator?: boolean
     paginationMode?: PaginationMode
+    showFirstLast?: boolean
+    hasFirst?: boolean
+    hasLast?: boolean
     hasMore?: boolean
     hasPrev?: boolean
+    firstLabel?: string
     prevLabel?: string
     nextLabel?: string
+    lastLabel?: string
     totalRecords?: number
     rowsPerPage?: number
     rowsPerPageOptions?: number[]
@@ -346,6 +404,7 @@ const props = withDefaults(
     expandedRows?: Record<string, unknown>[]
     columnToggle?: boolean
     visibleColumns?: string[]
+    reorderableRows?: boolean
   }>(),
   {
     rowKey: 'id',
@@ -359,17 +418,22 @@ const props = withDefaults(
     lazy: false,
     paginator: false,
     paginationMode: 'offset',
+    showFirstLast: true,
+    hasFirst: undefined,
+    hasLast: undefined,
     hasMore: false,
     hasPrev: false,
     rowsPerPageOptions: () => [10, 25, 50, 100],
     first: 0,
     sortMode: 'single',
     expandable: false,
-    columnToggle: false
+    columnToggle: false,
+    reorderableRows: false
   }
 )
 
 const emit = defineEmits<{
+  'update:value': [value: Record<string, any>[]]
   'update:selection': [value: Record<string, unknown> | Record<string, unknown>[] | null]
   'update:searchQuery': [value: string]
   'update:page': [page: number]
@@ -380,14 +444,17 @@ const emit = defineEmits<{
   'update:expandedRows': [rows: Record<string, unknown>[]]
   'update:visibleColumns': [keys: string[]]
   page: [payload: { page: number; first: number; rows: number; pageCount: number; rowsPerPage?: number }]
+  first: []
   prev: []
   next: []
+  last: []
   'cursor-change': [payload: PaginationCursorChangePayload]
   sort: [payload: { key: string; order: SortOrder; multiSortMeta?: DataTableSortMeta[] }]
   filter: [query: string]
   'row-click': [row: Record<string, unknown>]
   'row-expand': [row: Record<string, unknown>]
   'row-collapse': [row: Record<string, unknown>]
+  'row-reorder': [payload: DataTableRowReorderEvent]
 }>()
 
 const radioGroupName = `dt-radio-${useId()}`
@@ -801,7 +868,10 @@ const displayedColumns = computed<DataTableColumn[]>(() => {
 })
 
 const totalColCount = computed(() =>
-  displayedColumns.value.length + (selectionType.value ? 1 : 0) + (props.expandable ? 1 : 0)
+  displayedColumns.value.length +
+  (selectionType.value ? 1 : 0) +
+  (props.expandable ? 1 : 0) +
+  (props.reorderableRows ? 1 : 0)
 )
 
 function isColumnVisible(key: string): boolean {
@@ -890,6 +960,104 @@ function toggleColumnMenu() {
 onBeforeUnmount(() => {
   closeColumnMenu()
 })
+
+// ---------------------------------------------------------------------------
+// Row Reordering
+// ---------------------------------------------------------------------------
+const tableDragId = `dt-drag-${useId()}`
+const draggingRowIndex = ref<number | null>(null)
+const dropTargetRowIndex = ref<number | null>(null)
+const dropRowPosition = ref<'before' | 'after' | null>(null)
+const reorderHandleRefs = ref<(HTMLButtonElement | null)[]>([])
+
+function setReorderHandleRef(el: unknown, index: number) {
+  reorderHandleRefs.value[index] = el instanceof HTMLButtonElement ? el : null
+}
+
+function getPaginationOffset(): number {
+  if (!props.lazy && props.paginator && props.paginationMode !== 'cursor') {
+    return (currentPage.value - 1) * effectiveRowsPerPage.value
+  }
+  return 0
+}
+
+function commitRowReorder(fromDisplayIndex: number, toDisplayIndex: number) {
+  const offset = getPaginationOffset()
+  const dragIndex = offset + fromDisplayIndex
+  const dropIndex = offset + toDisplayIndex
+  if (
+    dragIndex === dropIndex ||
+    dragIndex < 0 ||
+    dragIndex >= sourceRows.value.length ||
+    dropIndex < 0 ||
+    dropIndex >= sourceRows.value.length
+  ) {
+    return
+  }
+  const next = reorderArray(sourceRows.value, dragIndex, dropIndex)
+  emit('update:value', next)
+  emit('row-reorder', { dragIndex, dropIndex, value: next })
+}
+
+function onRowDragStart(e: DragEvent, row: Record<string, any>, rowIndex: number) {
+  if (!props.reorderableRows || props.loading) {
+    e.preventDefault()
+    return
+  }
+  draggingRowIndex.value = rowIndex
+  startDrag(e, {
+    sourceId: tableDragId,
+    group: '',
+    index: rowIndex,
+    item: row
+  })
+}
+
+function onRowDragOver(e: DragEvent, rowIndex: number) {
+  if (!props.reorderableRows || props.loading || !dragState.value || dragState.value.sourceId !== tableDragId) {
+    return
+  }
+  e.preventDefault()
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
+  dropTargetRowIndex.value = rowIndex
+  dropRowPosition.value = getDropPosition(e, e.currentTarget as HTMLElement, 'vertical')
+}
+
+function onRowDrop(e: DragEvent, rowIndex: number) {
+  e.preventDefault()
+  if (!props.reorderableRows || props.loading || !dragState.value || dragState.value.sourceId !== tableDragId) {
+    onRowDragEnd()
+    return
+  }
+  const fromDisplayIndex = dragState.value.index
+  const pos = dropRowPosition.value ?? getDropPosition(e, e.currentTarget as HTMLElement, 'vertical')
+  let targetDisplayIndex = pos === 'after' ? rowIndex + 1 : rowIndex
+  if (fromDisplayIndex < targetDisplayIndex) targetDisplayIndex -= 1
+  if (targetDisplayIndex !== fromDisplayIndex) {
+    commitRowReorder(fromDisplayIndex, targetDisplayIndex)
+  }
+  onRowDragEnd()
+}
+
+function onRowDragEnd() {
+  draggingRowIndex.value = null
+  dropTargetRowIndex.value = null
+  dropRowPosition.value = null
+  endDrag()
+}
+
+function onReorderKeyDown(e: KeyboardEvent, rowIndex: number) {
+  if (!props.reorderableRows || props.loading) return
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+  e.preventDefault()
+  const delta = e.key === 'ArrowUp' ? -1 : 1
+  const targetDisplayIndex = rowIndex + delta
+  if (targetDisplayIndex < 0 || targetDisplayIndex >= processedRows.value.length) return
+  commitRowReorder(rowIndex, targetDisplayIndex)
+  nextTick(() => {
+    reorderHandleRefs.value[targetDisplayIndex]?.focus()
+  })
+}
 </script>
 
 <style scoped>
@@ -995,6 +1163,46 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.06));
 }
 
+.data-table__th--reorder,
+.data-table__td--reorder {
+  width: 40px;
+  text-align: center;
+}
+
+.data-table__reorder-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm, 8px);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: grab;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.data-table__reorder-handle:hover:not(:disabled) {
+  background: var(--surface-subtle);
+  color: var(--primary);
+}
+
+.data-table__reorder-handle:active:not(:disabled) {
+  cursor: grabbing;
+}
+
+.data-table__reorder-handle:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.data-table__reorder-icon {
+  width: 16px;
+  height: 16px;
+}
+
 .data-table__th--expand,
 .data-table__td--expand {
   width: 44px;
@@ -1088,6 +1296,18 @@ onBeforeUnmount(() => {
 
 .data-table__row--selected {
   background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+.data-table__row--dragging {
+  opacity: 0.45;
+}
+
+.data-table__row--drop-before td {
+  box-shadow: inset 0 2px 0 0 var(--primary);
+}
+
+.data-table__row--drop-after td {
+  box-shadow: inset 0 -2px 0 0 var(--primary);
 }
 
 .data-table__row:last-child .data-table__td {
@@ -1207,7 +1427,8 @@ input.data-table__checkbox {
   }
 
   .data-table--card .data-table__td--select,
-  .data-table--card .data-table__td--expand {
+  .data-table--card .data-table__td--expand,
+  .data-table--card .data-table__td--reorder {
     width: 100%;
   }
 
@@ -1227,6 +1448,28 @@ input.data-table__checkbox {
     padding: 12px 14px;
     text-align: left;
     border-bottom: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .data-table--card .data-table__td--reorder {
+    width: 100%;
+  }
+
+  .data-table--card .data-table__row--drop-before td {
+    box-shadow: none;
+  }
+
+  .data-table--card .data-table__row--drop-after td {
+    box-shadow: none;
+  }
+
+  .data-table--card .data-table__row--drop-before {
+    box-shadow: inset 0 2px 0 0 var(--primary);
+  }
+
+  .data-table--card .data-table__row--drop-after {
+    box-shadow: inset 0 -2px 0 0 var(--primary);
   }
 }
 </style>

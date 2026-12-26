@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.8.0] - 2026-12-26
+
+### Added
+- `DateTime` / `TimePicker` support on `DatePicker` (`showTime`, `timeOnly`, `hourFormat`, `showSeconds`, `minuteStep` props, `Now`/`Done` actions, 12h/24h formatting) plus `DateTimePicker` component export & `MfsUiResolver` alias, demos (`FormDemos.vue`), and unit tests (`DatePickerTime.spec.ts`).
+- `DataTable` drag-and-drop & keyboard (`ArrowUp`/`ArrowDown`) row reordering (`reorderableRows` prop, `update:value` & `row-reorder` events, `DataTableRowReorderEvent` type export).
+- `First` & `Last` navigation controls in cursor pagination mode (`showFirstLast`, `hasFirst`, `hasLast`, `firstLabel`, `lastLabel`, `#first`/`#last` slots, `first`/`last` events) across `Pagination` and `DataTable`.
+- Dedicated `/changelog` page (`ChangelogPage.vue`, `ChangelogView.vue`) parsing `CHANGELOG.md` with category/search filters and dynamic version badge in `App.vue`.
+- Unit tests for row reordering (`DataTableReorder.spec.ts`), `Switch` layout/events (`Switch.spec.ts`), and cursor `First`/`Last` controls (`CursorPagination.spec.ts`).
+
+### Fixed
+- `Switch` track shrinking inside flex containers (`flex-shrink: 0`) and asymmetric checked thumb positioning (`left: calc(100% - 25px)` with `box-sizing: border-box`) across all themes.
+- Added `.mfs-rounded-pill` (`border-radius: var(--radius-pill, 9999px)`) in `utilities.css` and replaced `mfs-rounded-full` (`50%`) on rectangular elements (`Navbar`, `Tabs`, `ProgressBar`, `Switch` track, `Password`, `Splitter`) so they render as stadium pills instead of ovals.
+
 ## [1.7.0] - 2026-12-11
 
 ### Added

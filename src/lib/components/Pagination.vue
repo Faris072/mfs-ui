@@ -2,17 +2,20 @@
   <nav class="pagination mfs-row mfs-text" aria-label="Pagination" :aria-busy="loading || undefined">
     <div class="pagination__controls">
       <button
-        v-if="!isCursor"
+        v-if="!isCursor || showFirstLast"
         type="button"
-        class="pagination__btn mfs-surface mfs-shadow mfs-rounded-md mfs-interactive"
-        :disabled="isDisabled || currentPage <= 1"
-        aria-label="First page"
-        @click="goToPage(1)"
+        class="pagination__btn pagination__btn--nav mfs-surface mfs-shadow mfs-rounded-md mfs-interactive mfs-gap-1"
+        :disabled="isFirstDisabled"
+        :aria-label="firstLabel || 'First page'"
+        @click="handleFirst"
       >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="11 17 6 12 11 7" />
-          <polyline points="18 17 13 12 18 7" />
-        </svg>
+        <slot name="first">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="11 17 6 12 11 7" />
+            <polyline points="18 17 13 12 18 7" />
+          </svg>
+          <span v-if="firstLabel" class="pagination__nav-label">{{ firstLabel }}</span>
+        </slot>
       </button>
 
       <button
@@ -66,17 +69,20 @@
       </button>
 
       <button
-        v-if="!isCursor"
+        v-if="!isCursor || showFirstLast"
         type="button"
-        class="pagination__btn mfs-surface mfs-shadow mfs-rounded-md mfs-interactive"
-        :disabled="isDisabled || currentPage >= totalPages"
-        aria-label="Last page"
-        @click="goToPage(totalPages)"
+        class="pagination__btn pagination__btn--nav mfs-surface mfs-shadow mfs-rounded-md mfs-interactive mfs-gap-1"
+        :disabled="isLastDisabled"
+        :aria-label="lastLabel || 'Last page'"
+        @click="handleLast"
       >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="13 17 18 12 13 7" />
-          <polyline points="6 17 11 12 6 7" />
-        </svg>
+        <slot name="last">
+          <span v-if="lastLabel" class="pagination__nav-label">{{ lastLabel }}</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="13 17 18 12 13 7" />
+            <polyline points="6 17 11 12 6 7" />
+          </svg>
+        </slot>
       </button>
     </div>
 
@@ -116,7 +122,7 @@ import { computed, ref } from 'vue'
 import Select from './Select.vue'
 
 export type PaginationMode = 'offset' | 'cursor'
-export type PaginationCursorDirection = 'prev' | 'next'
+export type PaginationCursorDirection = 'first' | 'prev' | 'next' | 'last'
 export interface PaginationCursorChangePayload {
   direction: PaginationCursorDirection
 }
@@ -126,14 +132,19 @@ const props = withDefaults(
     modelValue?: number
     total?: number
     mode?: PaginationMode
+    showFirstLast?: boolean
+    hasFirst?: boolean
+    hasLast?: boolean
     hasMore?: boolean
     hasPrev?: boolean
     perPage?: number
     perPageOptions?: number[]
     rowsPerPage?: number
     rowsPerPageOptions?: number[]
+    firstLabel?: string
     prevLabel?: string
     nextLabel?: string
+    lastLabel?: string
     showJumpTo?: boolean
     siblingCount?: number
     loading?: boolean
@@ -143,6 +154,9 @@ const props = withDefaults(
     modelValue: 1,
     total: 0,
     mode: 'offset',
+    showFirstLast: true,
+    hasFirst: undefined,
+    hasLast: undefined,
     hasMore: false,
     hasPrev: false,
     perPage: 10,
@@ -164,8 +178,10 @@ const emit = defineEmits<{
   'update:perPage': [perPage: number]
   'update:rowsPerPage': [rowsPerPage: number]
   change: [payload: { page: number; perPage: number }]
+  first: []
   prev: []
   next: []
+  last: []
   'cursor-change': [payload: PaginationCursorChangePayload]
 }>()
 
@@ -173,11 +189,17 @@ const jumpInput = ref('')
 
 const totalPages = computed(() => Math.max(1, Math.ceil(props.total / effectivePerPage.value)))
 const currentPage = computed(() => Math.min(Math.max(1, props.modelValue), totalPages.value))
+const isFirstDisabled = computed(() =>
+  isDisabled.value || (isCursor.value ? !(props.hasFirst ?? props.hasPrev) : currentPage.value <= 1)
+)
 const isPrevDisabled = computed(() =>
   isDisabled.value || (isCursor.value ? !props.hasPrev : currentPage.value <= 1)
 )
 const isNextDisabled = computed(() =>
   isDisabled.value || (isCursor.value ? !props.hasMore : currentPage.value >= totalPages.value)
+)
+const isLastDisabled = computed(() =>
+  isDisabled.value || (isCursor.value ? !(props.hasLast ?? props.hasMore) : currentPage.value >= totalPages.value)
 )
 
 const pages = computed<(number | 'ellipsis')[]>(() => {
@@ -225,6 +247,16 @@ const goToPage = (page: number) => {
   emit('change', { page: clamped, perPage: effectivePerPage.value })
 }
 
+const handleFirst = () => {
+  if (isFirstDisabled.value) return
+  if (isCursor.value) {
+    emit('first')
+    emit('cursor-change', { direction: 'first' })
+    return
+  }
+  goToPage(1)
+}
+
 const handlePrev = () => {
   if (isPrevDisabled.value) return
   if (isCursor.value) {
@@ -243,6 +275,16 @@ const handleNext = () => {
     return
   }
   goToPage(currentPage.value + 1)
+}
+
+const handleLast = () => {
+  if (isLastDisabled.value) return
+  if (isCursor.value) {
+    emit('last')
+    emit('cursor-change', { direction: 'last' })
+    return
+  }
+  goToPage(totalPages.value)
 }
 
 const handlePerPageSelect = (val: string | number | null) => {

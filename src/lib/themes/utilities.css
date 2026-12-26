@@ -126,6 +126,10 @@
   border-radius: 50%;
 }
 
+.mfs-rounded-pill {
+  border-radius: var(--radius-pill, 9999px);
+}
+
 .mfs-pill {
   border-radius: var(--radius-pill, 9999px);
 }

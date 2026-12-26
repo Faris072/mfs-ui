@@ -45,7 +45,7 @@
         <span
           v-for="idx in 4"
           :key="idx"
-          class="pwd-bar mfs-rounded-full"
+          class="pwd-bar mfs-rounded-pill"
           :class="{ 'pwd-bar--active': idx <= strength.score }"
           :style="{ backgroundColor: idx <= strength.score ? strength.color : undefined }"
         />
