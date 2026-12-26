@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.8.1] - 2026-12-26
+
+### Fixed
+- Concentric `Switch` capsule geometry (`50px x 28px` track, `20px x 20px` thumb, equal `4px` outer / `3px` inner gap on all sides in both checked and unchecked states across all themes) and softened `clay` theme checked track/thumb shadows.
+
 ## [1.8.0] - 2026-12-26
 
 ### Added

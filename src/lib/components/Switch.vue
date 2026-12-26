@@ -71,22 +71,23 @@ const handleChange = (e: Event) => {
   position: relative;
   flex-shrink: 0;
   box-sizing: border-box;
-  width: 52px;
+  width: 50px;
   height: 28px;
+  padding: 3px;
+  border-radius: var(--radius-pill, 9999px);
   background-color: var(--surface);
   border: var(--border-width, 1px) solid var(--border, transparent);
   transition: background-color 0.2s cubic-bezier(0.2, 0, 0, 1), border-color 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s cubic-bezier(0.2, 0, 0, 1);
   display: flex;
   align-items: center;
-  padding: 2px;
 }
 
 .switch__thumb {
   position: absolute;
   top: 50%;
   left: 3px;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   box-sizing: border-box;
   flex-shrink: 0;
   transform: translateY(-50%);
@@ -100,12 +101,16 @@ const handleChange = (e: Event) => {
 }
 
 .switch__input:checked + .switch__track .switch__thumb {
-  left: calc(100% - 25px);
+  left: calc(100% - 23px);
   background-color: #ffffff;
 }
 
 [data-theme="clay"] .switch__input:checked + .switch__track {
-  box-shadow: inset 2px 2px 5px rgba(15, 23, 42, 0.22), inset -2px -2px 4px rgba(255, 255, 255, 0.3);
+  box-shadow: inset 1px 2px 4px rgba(15, 23, 42, 0.18);
+}
+
+[data-theme="clay"] .switch__thumb {
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2), inset -1px -1px 2px rgba(15, 23, 42, 0.08), inset 1px 1px 2px rgba(255, 255, 255, 0.95);
 }
 
 [data-theme="brutalism"] .switch__thumb {
